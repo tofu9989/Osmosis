@@ -1,20 +1,9 @@
 <script setup lang="ts">
 definePageMeta({ permission: 'audit.view' })
-useHead({ title: 'Audit log' })
+const { t } = useI18n()
+useHead({ title: () => t('Audit log') })
 
 const PAGE_SIZE = 20
-const actionLabels: Record<string, string> = {
-  'auth.login': 'Signed in',
-  'auth.login_failed': 'Sign-in failed',
-  'profile.updated': 'Profile updated',
-  'profile.password_changed': 'Password changed',
-  'user.created': 'User created',
-  'user.updated': 'User updated',
-  'user.deleted': 'User deleted',
-  'role.created': 'Role created',
-  'role.updated': 'Role updated',
-  'role.deleted': 'Role deleted',
-}
 
 const api = useApi()
 const query = ref({ search: '', action: '', from: '', to: '', page: 1 })
@@ -61,51 +50,51 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 
 <template>
   <div>
-    <h1 class="text-2xl font-semibold">Audit log</h1>
-    <p class="mt-1 text-sm text-slate-500">{{ data?.total ?? 0 }} events</p>
+    <h1 class="text-2xl font-semibold">{{ $t('Audit log') }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ $t('{count} events', { count: data?.total ?? 0 }) }}</p>
 
     <div class="mt-6 grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto]">
       <div>
-        <label for="audit-search" class="label">Search</label>
-        <input id="audit-search" type="search" placeholder="Person or target" class="field" @input="onSearch">
+        <label for="audit-search" class="label">{{ $t('Search') }}</label>
+        <input id="audit-search" type="search" :placeholder="$t('Person or target')" class="field" @input="onSearch">
       </div>
       <div>
-        <label for="audit-action" class="label">Action</label>
+        <label for="audit-action" class="label">{{ $t('Action') }}</label>
         <select id="audit-action" class="field" @change="filter({ action: valueOf($event) })">
-          <option value="">All actions</option>
-          <option v-for="(label, action) in actionLabels" :key="action" :value="action">{{ label }}</option>
+          <option value="">{{ $t('All actions') }}</option>
+          <option v-for="(label, action) in auditActionLabels" :key="action" :value="action">{{ $t(label) }}</option>
         </select>
       </div>
       <div>
-        <label for="audit-from" class="label">From</label>
+        <label for="audit-from" class="label">{{ $t('From') }}</label>
         <input id="audit-from" type="date" :max="query.to" class="field" @change="filter({ from: valueOf($event) })">
       </div>
       <div>
-        <label for="audit-to" class="label">To</label>
+        <label for="audit-to" class="label">{{ $t('To') }}</label>
         <input id="audit-to" type="date" :min="query.from" class="field" @change="filter({ to: valueOf($event) })">
       </div>
     </div>
 
-    <p v-if="error" role="alert" class="alert mt-4">{{ parseApiError(error).message }}</p>
+    <p v-if="error" role="alert" class="alert mt-4">{{ $t(parseApiError(error).message) }}</p>
 
     <div class="card mt-4 overflow-x-auto" :aria-busy="status === 'pending'">
       <table class="w-full text-left text-sm" :class="{ 'opacity-60': status === 'pending' }">
         <thead class="border-b border-slate-200 text-xs text-slate-500 uppercase">
           <tr>
-            <th scope="col" class="px-5 py-3">Time</th>
-            <th scope="col" class="px-5 py-3">Action</th>
-            <th scope="col" class="px-5 py-3">By</th>
-            <th scope="col" class="px-5 py-3">Target</th>
-            <th scope="col" class="px-5 py-3">IP address</th>
+            <th scope="col" class="px-5 py-3">{{ $t('Time') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('Action') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('By') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('Target') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('IP address') }}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
           <tr v-for="entry in data?.items" :key="entry.id">
             <td class="px-5 py-3 whitespace-nowrap text-slate-500">
-              <NuxtTime :datetime="entry.at" date-style="medium" time-style="medium" />
+              <NuxtTime :locale="$t('en-US')" :datetime="entry.at" date-style="medium" time-style="medium" />
             </td>
             <td class="px-5 py-3 whitespace-nowrap">
-              <AppBadge tone="slate">{{ actionLabels[entry.action] ?? entry.action }}</AppBadge>
+              <AppBadge tone="slate">{{ $t(auditActionLabels[entry.action] ?? entry.action) }}</AppBadge>
             </td>
             <td class="px-5 py-3">{{ entry.actorEmail ?? '—' }}</td>
             <td class="px-5 py-3">
@@ -115,7 +104,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
             <td class="px-5 py-3 text-slate-500">{{ entry.ipAddress ?? '—' }}</td>
           </tr>
           <tr v-if="data && !data.items.length">
-            <td colspan="5" class="px-5 py-10 text-center text-slate-500">No events match your filters.</td>
+            <td colspan="5" class="px-5 py-10 text-center text-slate-500">{{ $t('No events match your filters.') }}</td>
           </tr>
         </tbody>
       </table>

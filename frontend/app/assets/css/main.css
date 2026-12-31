@@ -1,7 +1,35 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --color-surface: #fff;
+}
+
+/* Pages use slate for neutrals, so flipping that scale themes them all. The sidebar uses gray and stays dark. */
+.dark {
+  color-scheme: dark;
+  --color-surface: #131c2e;
+  --color-slate-50: #0b1220;
+  --color-slate-100: #1c2740;
+  --color-slate-200: #26334d;
+  --color-slate-300: #3b4a66;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #b6c2d3;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-red-50: #3b1219;
+  --color-red-200: #7f1d1d;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-green-100: #12352a;
+  --color-green-700: #4ade80;
+  --color-green-800: #86efac;
+  --color-indigo-100: #272a5c;
+  --color-indigo-800: #c7d2fe;
 }
 
 @layer base {
@@ -20,15 +48,16 @@
   }
 
   .btn-secondary {
-    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+    @apply border border-slate-300 bg-surface text-slate-700 hover:bg-slate-50;
   }
 
   .btn-danger {
-    @apply bg-red-600 text-white hover:bg-red-700;
+    background-color: #dc2626;
+    @apply text-white hover:opacity-90;
   }
 
   .field {
-    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500;
+    @apply block w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500;
   }
 
   .label {
@@ -36,7 +65,7 @@
   }
 
   .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-xl border border-slate-200 bg-surface shadow-sm;
   }
 
   .alert {
@@ -44,6 +73,6 @@
   }
 
   .dialog {
-    @apply m-auto w-full max-w-md rounded-xl bg-white p-6 shadow-xl backdrop:bg-slate-900/50;
+    @apply m-auto w-full max-w-md rounded-xl bg-surface p-6 shadow-xl text-slate-900 backdrop:bg-black/50;
   }
 }

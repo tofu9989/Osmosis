@@ -43,18 +43,18 @@ async function submit() {
 
 <template>
   <dialog ref="dialog" class="dialog" aria-labelledby="role-form-title" @close="emit('close')">
-    <h2 id="role-form-title" class="text-lg font-semibold">{{ role ? 'Edit role' : 'New role' }}</h2>
+    <h2 id="role-form-title" class="text-lg font-semibold">{{ $t(role ? 'Edit role' : 'New role') }}</h2>
 
     <form class="mt-4 space-y-4" @submit.prevent="submit">
-      <p v-if="error" role="alert" class="alert">{{ error.message }}</p>
+      <p v-if="error" role="alert" class="alert">{{ $t(error.message) }}</p>
 
       <div>
-        <label for="role-name" class="label">Name</label>
+        <label for="role-name" class="label">{{ $t('Name') }}</label>
         <input id="role-name" v-model="name" required maxlength="50" class="field">
-        <p v-if="error?.fields.name" class="mt-1 text-sm text-red-600">{{ error.fields.name }}</p>
+        <p v-if="error?.fields.name" class="mt-1 text-sm text-red-600">{{ $t(error.fields.name) }}</p>
       </div>
       <fieldset class="space-y-2">
-        <legend class="label">Permissions</legend>
+        <legend class="label">{{ $t('Permissions') }}</legend>
         <label
           v-for="(label, permission) in permissionLabels"
           :key="permission"
@@ -67,15 +67,15 @@ async function submit() {
             :disabled="isLocked(permission)"
             class="size-4 accent-indigo-600"
           >
-          {{ label }}
+          {{ $t(label) }}
         </label>
-        <p v-if="error?.fields.permissions" class="text-sm text-red-600">{{ error.fields.permissions }}</p>
+        <p v-if="error?.fields.permissions" class="text-sm text-red-600">{{ $t(error.fields.permissions) }}</p>
       </fieldset>
-      <p v-if="role" class="text-xs text-slate-500">Changes apply immediately to everyone with this role.</p>
+      <p v-if="role" class="text-xs text-slate-500">{{ $t('Changes apply immediately to everyone with this role.') }}</p>
 
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" class="btn btn-secondary" @click="emit('close')">Cancel</button>
-        <button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+        <button type="button" class="btn btn-secondary" @click="emit('close')">{{ $t('Cancel') }}</button>
+        <button type="submit" class="btn btn-primary" :disabled="saving">{{ $t(saving ? 'Saving…' : 'Save') }}</button>
       </div>
     </form>
   </dialog>

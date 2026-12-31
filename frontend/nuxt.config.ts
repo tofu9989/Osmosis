@@ -3,7 +3,8 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: true },
-  modules: ['@pinia/nuxt'],
+  modules: ['@pinia/nuxt', '@nuxtjs/color-mode'],
+  colorMode: { classSuffix: '' },
   css: ['~/assets/css/main.css'],
   vite: {
     plugins: [tailwindcss()],
@@ -15,7 +16,6 @@ export default defineNuxtConfig({
   app: {
     head: {
       titleTemplate: '%s · Osmosis',
-      htmlAttrs: { lang: 'en' },
     },
   },
 })

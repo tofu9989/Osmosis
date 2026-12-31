@@ -48,23 +48,23 @@ async function submit() {
 
 <template>
   <dialog ref="dialog" class="dialog" aria-labelledby="user-form-title" @close="emit('close')">
-    <h2 id="user-form-title" class="text-lg font-semibold">{{ user ? 'Edit user' : 'New user' }}</h2>
+    <h2 id="user-form-title" class="text-lg font-semibold">{{ $t(user ? 'Edit user' : 'New user') }}</h2>
 
     <form class="mt-4 space-y-4" @submit.prevent="submit">
-      <p v-if="error" role="alert" class="alert">{{ error.message }}</p>
+      <p v-if="error" role="alert" class="alert">{{ $t(error.message) }}</p>
 
       <div>
-        <label for="user-name" class="label">Name</label>
+        <label for="user-name" class="label">{{ $t('Name') }}</label>
         <input id="user-name" v-model="form.name" required maxlength="100" class="field">
-        <p v-if="error?.fields.name" class="mt-1 text-sm text-red-600">{{ error.fields.name }}</p>
+        <p v-if="error?.fields.name" class="mt-1 text-sm text-red-600">{{ $t(error.fields.name) }}</p>
       </div>
       <div>
-        <label for="user-email" class="label">Email</label>
+        <label for="user-email" class="label">{{ $t('Email') }}</label>
         <input id="user-email" v-model="form.email" type="email" required maxlength="254" class="field">
-        <p v-if="error?.fields.email" class="mt-1 text-sm text-red-600">{{ error.fields.email }}</p>
+        <p v-if="error?.fields.email" class="mt-1 text-sm text-red-600">{{ $t(error.fields.email) }}</p>
       </div>
       <div>
-        <label for="user-password" class="label">{{ user ? 'New password (optional)' : 'Password' }}</label>
+        <label for="user-password" class="label">{{ $t(user ? 'New password (optional)' : 'Password') }}</label>
         <input
           id="user-password"
           v-model="form.password"
@@ -75,28 +75,28 @@ async function submit() {
           maxlength="128"
           class="field"
         >
-        <p v-if="error?.fields.password" class="mt-1 text-sm text-red-600">{{ error.fields.password }}</p>
+        <p v-if="error?.fields.password" class="mt-1 text-sm text-red-600">{{ $t(error.fields.password) }}</p>
         <p v-else class="mt-1 text-xs text-slate-500">
-          At least 8 characters.{{ user ? ' Changing it signs the user out everywhere.' : '' }}
+          {{ $t('At least 8 characters.') }} {{ user ? $t('Changing it signs the user out everywhere.') : '' }}
         </p>
       </div>
       <div>
-        <label for="user-role" class="label">Role</label>
+        <label for="user-role" class="label">{{ $t('Role') }}</label>
         <select id="user-role" v-model="form.roleId" required :disabled="isSelf" class="field">
-          <option value="" disabled>Select a role</option>
+          <option value="" disabled>{{ $t('Select a role') }}</option>
           <option v-for="role in roleOptions" :key="role.id" :value="role.id">{{ role.name }}</option>
         </select>
-        <p v-if="error?.fields.roleId" class="mt-1 text-sm text-red-600">{{ error.fields.roleId }}</p>
+        <p v-if="error?.fields.roleId" class="mt-1 text-sm text-red-600">{{ $t(error.fields.roleId) }}</p>
       </div>
       <label class="flex items-center gap-2 text-sm text-slate-700">
         <input v-model="form.isActive" type="checkbox" :disabled="isSelf" class="size-4 accent-indigo-600">
-        Active
+        {{ $t('Active') }}
       </label>
-      <p v-if="isSelf" class="text-xs text-slate-500">You cannot change your own role or status.</p>
+      <p v-if="isSelf" class="text-xs text-slate-500">{{ $t('You cannot change your own role or status.') }}</p>
 
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" class="btn btn-secondary" @click="emit('close')">Cancel</button>
-        <button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+        <button type="button" class="btn btn-secondary" @click="emit('close')">{{ $t('Cancel') }}</button>
+        <button type="submit" class="btn btn-primary" :disabled="saving">{{ $t(saving ? 'Saving…' : 'Save') }}</button>
       </div>
     </form>
   </dialog>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-useHead({ title: 'My profile' })
+const { t } = useI18n()
+useHead({ title: () => t('My profile') })
 
 const auth = useAuthStore()
 const api = useApi()
@@ -40,33 +41,33 @@ function useSubmit(action: () => Promise<void>) {
 
 <template>
   <div class="max-w-xl">
-    <h1 class="text-2xl font-semibold">My profile</h1>
+    <h1 class="text-2xl font-semibold">{{ $t('My profile') }}</h1>
 
     <form id="profile-form" class="card mt-6 space-y-4 p-5" @submit.prevent="profile.submit">
-      <h2 class="font-semibold">Account</h2>
-      <p v-if="profile.error" role="alert" class="alert">{{ profile.error.message }}</p>
+      <h2 class="font-semibold">{{ $t('Account') }}</h2>
+      <p v-if="profile.error" role="alert" class="alert">{{ $t(profile.error.message) }}</p>
       <dl class="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 text-sm">
-        <dt class="text-slate-500">Email</dt>
+        <dt class="text-slate-500">{{ $t('Email') }}</dt>
         <dd class="break-all">{{ auth.user?.email }}</dd>
-        <dt class="text-slate-500">Role</dt>
+        <dt class="text-slate-500">{{ $t('Role') }}</dt>
         <dd><AppBadge tone="indigo">{{ auth.user?.role.name }}</AppBadge></dd>
       </dl>
       <div>
-        <label for="profile-name" class="label">Name</label>
+        <label for="profile-name" class="label">{{ $t('Name') }}</label>
         <input id="profile-name" v-model="name" required maxlength="100" autocomplete="name" class="field">
-        <p v-if="profile.error?.fields.name" class="mt-1 text-sm text-red-600">{{ profile.error.fields.name }}</p>
+        <p v-if="profile.error?.fields.name" class="mt-1 text-sm text-red-600">{{ $t(profile.error.fields.name) }}</p>
       </div>
       <div class="flex items-center gap-3">
-        <button type="submit" class="btn btn-primary" :disabled="profile.saving">Save</button>
-        <span role="status" class="text-sm text-green-700">{{ profile.saved ? 'Profile saved.' : '' }}</span>
+        <button type="submit" class="btn btn-primary" :disabled="profile.saving">{{ $t('Save') }}</button>
+        <span role="status" class="text-sm text-green-700">{{ profile.saved ? $t('Profile saved.') : '' }}</span>
       </div>
     </form>
 
     <form id="password-form" class="card mt-6 space-y-4 p-5" @submit.prevent="mismatch || password.submit()">
-      <h2 class="font-semibold">Change password</h2>
-      <p v-if="password.error" role="alert" class="alert">{{ password.error.message }}</p>
+      <h2 class="font-semibold">{{ $t('Change password') }}</h2>
+      <p v-if="password.error" role="alert" class="alert">{{ $t(password.error.message) }}</p>
       <div>
-        <label for="current-password" class="label">Current password</label>
+        <label for="current-password" class="label">{{ $t('Current password') }}</label>
         <input
           id="current-password"
           v-model="passwords.current"
@@ -77,11 +78,11 @@ function useSubmit(action: () => Promise<void>) {
           class="field"
         >
         <p v-if="password.error?.fields.currentPassword" class="mt-1 text-sm text-red-600">
-          {{ password.error.fields.currentPassword }}
+          {{ $t(password.error.fields.currentPassword) }}
         </p>
       </div>
       <div>
-        <label for="new-password" class="label">New password</label>
+        <label for="new-password" class="label">{{ $t('New password') }}</label>
         <input
           id="new-password"
           v-model="passwords.next"
@@ -93,12 +94,12 @@ function useSubmit(action: () => Promise<void>) {
           class="field"
         >
         <p v-if="password.error?.fields.newPassword" class="mt-1 text-sm text-red-600">
-          {{ password.error.fields.newPassword }}
+          {{ $t(password.error.fields.newPassword) }}
         </p>
-        <p v-else class="mt-1 text-xs text-slate-500">At least 8 characters. Your other sessions will be signed out.</p>
+        <p v-else class="mt-1 text-xs text-slate-500">{{ $t('At least 8 characters. Your other sessions will be signed out.') }}</p>
       </div>
       <div>
-        <label for="confirm-password" class="label">Confirm new password</label>
+        <label for="confirm-password" class="label">{{ $t('Confirm new password') }}</label>
         <input
           id="confirm-password"
           v-model="passwords.confirm"
@@ -108,11 +109,11 @@ function useSubmit(action: () => Promise<void>) {
           autocomplete="new-password"
           class="field"
         >
-        <p v-if="mismatch" class="mt-1 text-sm text-red-600">Passwords do not match.</p>
+        <p v-if="mismatch" class="mt-1 text-sm text-red-600">{{ $t('Passwords do not match.') }}</p>
       </div>
       <div class="flex items-center gap-3">
-        <button type="submit" class="btn btn-primary" :disabled="password.saving">Change password</button>
-        <span role="status" class="text-sm text-green-700">{{ password.saved ? 'Password changed.' : '' }}</span>
+        <button type="submit" class="btn btn-primary" :disabled="password.saving">{{ $t('Change password') }}</button>
+        <span role="status" class="text-sm text-green-700">{{ password.saved ? $t('Password changed.') : '' }}</span>
       </div>
     </form>
   </div>

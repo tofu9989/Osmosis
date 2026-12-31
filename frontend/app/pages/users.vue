@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ permission: 'users.view' })
-useHead({ title: 'Users' })
+const { t } = useI18n()
+useHead({ title: () => t('Users') })
 
 const auth = useAuthStore()
 const users = useUsersStore()
@@ -32,36 +33,36 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
   <div>
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold">Users</h1>
-        <p class="mt-1 text-sm text-slate-500">{{ users.total }} found</p>
+        <h1 class="text-2xl font-semibold">{{ $t('Users') }}</h1>
+        <p class="mt-1 text-sm text-slate-500">{{ $t('{count} found', { count: users.total }) }}</p>
       </div>
-      <button v-if="auth.can('users.manage')" type="button" class="btn btn-primary" @click="openForm(null)">New user</button>
+      <button v-if="auth.can('users.manage')" type="button" class="btn btn-primary" @click="openForm(null)">{{ $t('New user') }}</button>
     </div>
 
     <div class="mt-6 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
-      <input v-model="users.search" type="search" aria-label="Search" placeholder="Search name or email" class="field">
-      <select v-model="users.roleId" aria-label="Role" class="field">
-        <option value="">All roles</option>
+      <input v-model="users.search" type="search" :aria-label="$t('Search')" :placeholder="$t('Search name or email')" class="field">
+      <select v-model="users.roleId" :aria-label="$t('Role')" class="field">
+        <option value="">{{ $t('All roles') }}</option>
         <option v-for="role in roles.items" :key="role.id" :value="role.id">{{ role.name }}</option>
       </select>
-      <select v-model="users.status" aria-label="Status" class="field">
-        <option value="">All statuses</option>
-        <option value="active">Active</option>
-        <option value="inactive">Inactive</option>
+      <select v-model="users.status" :aria-label="$t('Status')" class="field">
+        <option value="">{{ $t('All statuses') }}</option>
+        <option value="active">{{ $t('Active') }}</option>
+        <option value="inactive">{{ $t('Inactive') }}</option>
       </select>
     </div>
 
-    <p v-if="users.error || roles.error" role="alert" class="alert mt-4">{{ users.error || roles.error }}</p>
+    <p v-if="users.error || roles.error" role="alert" class="alert mt-4">{{ $t(users.error || roles.error) }}</p>
 
     <div class="card mt-4 overflow-x-auto" :aria-busy="users.loading">
       <table class="w-full text-left text-sm" :class="{ 'opacity-60': users.loading }">
         <thead class="border-b border-slate-200 text-xs text-slate-500 uppercase">
           <tr>
-            <th scope="col" class="px-5 py-3">User</th>
-            <th scope="col" class="px-5 py-3">Role</th>
-            <th scope="col" class="px-5 py-3">Status</th>
-            <th scope="col" class="px-5 py-3">Last login</th>
-            <th scope="col" class="px-5 py-3"><span class="sr-only">Actions</span></th>
+            <th scope="col" class="px-5 py-3">{{ $t('User') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('Role') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('Status') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('Last login') }}</th>
+            <th scope="col" class="px-5 py-3"><span class="sr-only">{{ $t('Actions') }}</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -74,35 +75,35 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
               <AppBadge tone="indigo">{{ user.role.name }}</AppBadge>
             </td>
             <td class="px-5 py-3">
-              <AppBadge :tone="user.isActive ? 'green' : 'slate'">{{ user.isActive ? 'Active' : 'Inactive' }}</AppBadge>
+              <AppBadge :tone="user.isActive ? 'green' : 'slate'">{{ $t(user.isActive ? 'Active' : 'Inactive') }}</AppBadge>
             </td>
             <td class="px-5 py-3 whitespace-nowrap text-slate-500">
-              <NuxtTime v-if="user.lastLoginAt" :datetime="user.lastLoginAt" date-style="medium" time-style="short" />
-              <template v-else>Never</template>
+              <NuxtTime :locale="$t('en-US')" v-if="user.lastLoginAt" :datetime="user.lastLoginAt" date-style="medium" time-style="short" />
+              <template v-else>{{ $t('Never') }}</template>
             </td>
             <td class="px-5 py-3 text-right whitespace-nowrap">
               <button
                 v-if="canEdit(user)"
                 type="button"
                 class="font-medium text-indigo-600 hover:underline"
-                :aria-label="`Edit ${user.name}`"
+                :aria-label="$t('Edit {name}', { name: user.name })"
                 @click="openForm(user)"
               >
-                Edit
+                {{ $t('Edit') }}
               </button>
               <button
                 v-if="canEdit(user) && user.id !== auth.user?.id"
                 type="button"
                 class="ml-4 font-medium text-red-600 hover:underline"
-                :aria-label="`Delete ${user.name}`"
+                :aria-label="$t('Delete {name}', { name: user.name })"
                 @click="deleting = user"
               >
-                Delete
+                {{ $t('Delete') }}
               </button>
             </td>
           </tr>
           <tr v-if="!users.items.length && !users.loading && !users.error">
-            <td colspan="5" class="px-5 py-10 text-center text-slate-500">No users match your filters.</td>
+            <td colspan="5" class="px-5 py-10 text-center text-slate-500">{{ $t('No users match your filters.') }}</td>
           </tr>
         </tbody>
       </table>

@@ -26,15 +26,15 @@ async function confirm() {
 
 <template>
   <dialog ref="dialog" class="dialog" aria-labelledby="confirm-delete-title" @close="emit('close')">
-    <h2 id="confirm-delete-title" class="text-lg font-semibold">{{ title }}</h2>
+    <h2 id="confirm-delete-title" class="text-lg font-semibold">{{ $t(title) }}</h2>
     <p class="mt-2 text-sm break-words text-slate-600">
-      Permanently delete <strong>{{ name }}</strong>? This cannot be undone.
+      {{ $t('Permanently delete {name}? This cannot be undone.', { name }) }}
     </p>
-    <p v-if="error" role="alert" class="alert mt-4">{{ error }}</p>
+    <p v-if="error" role="alert" class="alert mt-4">{{ $t(error) }}</p>
     <div class="mt-6 flex justify-end gap-2">
-      <button type="button" class="btn btn-secondary" @click="emit('close')">Cancel</button>
+      <button type="button" class="btn btn-secondary" @click="emit('close')">{{ $t('Cancel') }}</button>
       <button type="button" class="btn btn-danger" :disabled="deleting" @click="confirm">
-        {{ deleting ? 'Deleting…' : 'Delete' }}
+        {{ $t(deleting ? 'Deleting…' : 'Delete') }}
       </button>
     </div>
   </dialog>
