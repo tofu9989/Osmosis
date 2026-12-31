@@ -1,6 +1,6 @@
 import type { Pinia, Store } from 'pinia'
 
-export const allPermissions: Permission[] = ['dashboard.view', 'users.view', 'users.manage', 'roles.manage', 'departments.manage', 'tasks.manage', 'audit.view']
+export const allPermissions: Permission[] = ['dashboard.view', 'users.view', 'users.manage', 'roles.manage', 'departments.manage', 'tasks.manage', 'approvals.manage', 'audit.view']
 
 export const makeUser = (overrides: Partial<User> = {}): User => ({
   id: 'u1',

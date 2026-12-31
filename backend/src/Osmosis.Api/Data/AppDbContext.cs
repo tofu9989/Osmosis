@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
+    public DbSet<ApprovalRequest> Approvals => Set<ApprovalRequest>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
@@ -79,6 +80,19 @@ public class AppDbContext : DbContext
             task.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
             task.HasOne(t => t.Assignee).WithMany().OnDelete(DeleteBehavior.SetNull);
             task.HasOne(t => t.Creator).WithMany().OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ApprovalRequest>(approval =>
+        {
+            approval.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
+            // The concurrency token stops two people deciding, or deciding and cancelling, at the same moment.
+            approval.Property(a => a.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            approval.Property(a => a.Amount).HasPrecision(12, 2);
+            approval.Property(a => a.RequesterName).HasMaxLength(100);
+            approval.Property(a => a.DeciderName).HasMaxLength(100);
+            approval.Property(a => a.Reason).HasMaxLength(1000);
+            approval.Property(a => a.DecisionNote).HasMaxLength(1000);
+            approval.HasOne(a => a.Requester).WithMany().OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AuditEntry>(entry =>

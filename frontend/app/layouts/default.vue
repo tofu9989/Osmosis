@@ -4,6 +4,7 @@ const auth = useAuthStore()
 const links = computed(() => [
   { to: '/', label: 'Dashboard', visible: true },
   { to: '/tasks', label: 'Tasks', visible: true },
+  { to: '/approvals', label: 'Requests', visible: true },
   { to: '/users', label: 'Users', visible: auth.can('users.view') },
   { to: '/roles', label: 'Roles', visible: auth.can('roles.manage') },
   { to: '/departments', label: 'Departments', visible: auth.can('departments.manage') },

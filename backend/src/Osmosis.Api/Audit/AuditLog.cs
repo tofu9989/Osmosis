@@ -25,6 +25,10 @@ public static class AuditActions
     public const string TaskCreated = "task.created";
     public const string TaskUpdated = "task.updated";
     public const string TaskDeleted = "task.deleted";
+    public const string ApprovalRequested = "approval.requested";
+    public const string ApprovalApproved = "approval.approved";
+    public const string ApprovalRejected = "approval.rejected";
+    public const string ApprovalCancelled = "approval.cancelled";
     public const string DepartmentCreated = "department.created";
     public const string DepartmentUpdated = "department.updated";
     public const string DepartmentDeleted = "department.deleted";

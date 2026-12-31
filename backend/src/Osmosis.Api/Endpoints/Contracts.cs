@@ -120,6 +120,32 @@ public record TaskResponse(
     string? CreatorName,
     bool CanEdit);
 
+public record ApprovalCreateRequest(
+    ApprovalType Type,
+    [Required, StringLength(1000)] string Reason,
+    DateOnly? StartDate = null,
+    DateOnly? EndDate = null,
+    decimal? Amount = null);
+
+public record DecisionRequest(bool Approve, [StringLength(1000)] string? Note = null);
+
+public record ApprovalResponse(
+    Guid Id,
+    ApprovalType Type,
+    ApprovalStatus Status,
+    string RequesterName,
+    DateOnly? StartDate,
+    DateOnly? EndDate,
+    decimal? Amount,
+    string Reason,
+    DateTime CreatedAt,
+    string? DeciderName,
+    DateTime? DecidedAt,
+    string? DecisionNote);
+
+/// <param name="CanReview">Whether the caller decides requests at all, as a department head or by permission.</param>
+public record ApprovalSummaryResponse(bool CanReview, int Pending);
+
 public record PagedResponse<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 
 public record DashboardResponse(

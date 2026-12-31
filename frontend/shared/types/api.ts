@@ -1,4 +1,4 @@
-export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'departments.manage' | 'tasks.manage' | 'audit.view'
+export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'departments.manage' | 'tasks.manage' | 'approvals.manage' | 'audit.view'
 
 export interface UserRole {
   id: string
@@ -49,6 +49,31 @@ export interface Task {
   assigneeName: string | null
   creatorName: string | null
   canEdit: boolean
+}
+
+export type ApprovalType = 'leave' | 'expense'
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+
+export interface Approval {
+  id: string
+  type: ApprovalType
+  status: ApprovalStatus
+  requesterName: string
+  /** Calendar dates (YYYY-MM-DD), leave only. */
+  startDate: string | null
+  endDate: string | null
+  /** In baht, expenses only. */
+  amount: number | null
+  reason: string
+  createdAt: string
+  deciderName: string | null
+  decidedAt: string | null
+  decisionNote: string | null
+}
+
+export interface ApprovalSummary {
+  canReview: boolean
+  pending: number
 }
 
 export interface AuditEntry {

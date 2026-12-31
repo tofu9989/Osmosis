@@ -5,5 +5,6 @@ export const permissionLabels: Record<Permission, string> = {
   'roles.manage': 'Manage roles',
   'departments.manage': 'Manage departments',
   'tasks.manage': 'Manage all tasks',
+  'approvals.manage': 'Decide all requests',
   'audit.view': 'View audit log',
 }
