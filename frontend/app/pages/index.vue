@@ -35,6 +35,11 @@ const cards = computed(() => stats.value
         </div>
       </dl>
 
+      <div class="mt-6 grid gap-4 xl:grid-cols-2">
+        <AppBarChart :title="$t('Sign-ins')" :points="stats.daily.map(day => ({ date: day.date, value: day.signIns }))" />
+        <AppBarChart :title="$t('New users')" :points="stats.daily.map(day => ({ date: day.date, value: day.newUsers }))" />
+      </div>
+
       <section class="card mt-6">
         <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 class="font-semibold">{{ $t('Recently added') }}</h2>

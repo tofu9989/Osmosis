@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Osmosis.Api;
 using Osmosis.Api.Audit;
 using Osmosis.Api.Auth;
 using Osmosis.Api.Data;
@@ -17,6 +18,7 @@ if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(builder.Configur
 
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<CompanyClock>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddJwtAuth();
 builder.Services.AddHttpContextAccessor();
@@ -61,6 +63,7 @@ app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapDashboardEndpoints();
 app.MapRoleEndpoints();
 app.MapAuditEndpoints();
 

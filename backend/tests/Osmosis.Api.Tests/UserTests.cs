@@ -161,6 +161,8 @@ public sealed class UserTests : IAsyncLifetime
 
         Assert.Equal((2, 1, 1, 2), (stats!.TotalUsers, stats.ActiveUsers, stats.AdminUsers, stats.NewUsersLast30Days));
         Assert.Equal(user.Id, stats.RecentUsers[0].Id);
+        Assert.Equal(30, stats.Daily.Count);
+        Assert.Equal((2, 1), (stats.Daily[^1].NewUsers, stats.Daily[^1].SignIns));
     }
 
     private Task<HttpResponseMessage> UpdateAsync(Guid id, UpdateUserRequest request) =>

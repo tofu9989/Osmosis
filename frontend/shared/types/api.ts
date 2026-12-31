@@ -55,6 +55,7 @@ export interface DashboardStats {
   adminUsers: number
   newUsersLast30Days: number
   recentUsers: User[]
+  daily: { date: string, newUsers: number, signIns: number }[]
 }
 
 export interface UserInput {

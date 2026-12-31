@@ -19,8 +19,6 @@ public static class UserEndpoints
         group.MapPost("/", CreateAsync).RequireAuthorization(Permissions.UsersManage);
         group.MapPut("/{id:guid}", UpdateAsync).RequireAuthorization(Permissions.UsersManage);
         group.MapDelete("/{id:guid}", DeleteAsync).RequireAuthorization(Permissions.UsersManage);
-
-        app.MapGet("/api/dashboard", DashboardAsync).RequireAuthorization(Permissions.DashboardView);
     }
 
     private static async Task<Ok<PagedResponse<UserResponse>>> ListAsync(
@@ -193,21 +191,6 @@ public static class UserEndpoints
             return TypedResults.NotFound();
         }
         return TypedResults.NoContent();
-    }
-
-    private static async Task<Ok<DashboardResponse>> DashboardAsync(
-        AppDbContext db, TimeProvider clock, CancellationToken ct)
-    {
-        var since = clock.GetUtcNow().UtcDateTime.AddDays(-30);
-        var users = db.Users.AsNoTracking();
-        var recent = await users.OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id).Take(5).ToListAsync(ct);
-
-        return TypedResults.Ok(new DashboardResponse(
-            await users.CountAsync(ct),
-            await users.CountAsync(u => u.IsActive, ct),
-            await users.CountAsync(u => u.RoleId == Role.AdminId, ct),
-            await users.CountAsync(u => u.CreatedAt >= since, ct),
-            [.. recent.Select(UserResponse.From)]));
     }
 
     private static ProblemHttpResult EmailTaken() => Problems.Conflict("Email is already in use.");

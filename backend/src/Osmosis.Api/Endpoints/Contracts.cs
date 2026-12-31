@@ -69,4 +69,7 @@ public record DashboardResponse(
     int ActiveUsers,
     int AdminUsers,
     int NewUsersLast30Days,
-    IReadOnlyList<UserResponse> RecentUsers);
+    IReadOnlyList<UserResponse> RecentUsers,
+    IReadOnlyList<DailyActivity> Daily);
+
+public record DailyActivity(DateOnly Date, int NewUsers, int SignIns);
