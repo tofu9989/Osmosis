@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Osmosis.Api.Data;
 using Osmosis.Api.Endpoints;
 
@@ -17,16 +18,25 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private readonly string connectionString = $"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+    /// <summary>Set to a server connection string to run every test on PostgreSQL instead of SQLite.</summary>
+    private static readonly string? PostgresServer = Environment.GetEnvironmentVariable("TEST_POSTGRES");
+
+    private readonly string connectionString = PostgresServer is null
+        ? $"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared"
+        : $"{PostgresServer};Database=test_{Guid.NewGuid():N};Maximum Pool Size=5";
     private SqliteConnection? keepAlive;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // An in-memory SQLite database lives only as long as one connection stays open.
-        keepAlive = new SqliteConnection(connectionString);
-        keepAlive.Open();
+        if (PostgresServer is null)
+        {
+            // An in-memory SQLite database lives only as long as one connection stays open.
+            keepAlive = new SqliteConnection(connectionString);
+            keepAlive.Open();
+        }
 
         builder.UseEnvironment("Testing");
+        builder.UseSetting("Database:Provider", PostgresServer is null ? "Sqlite" : "Postgres");
         builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.UseSetting("Jwt:Key", JwtKey);
         builder.UseSetting("Seed:AdminEmail", AdminEmail);
@@ -59,6 +69,12 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
 
     protected override void Dispose(bool disposing)
     {
+        if (disposing && PostgresServer is not null)
+        {
+            using var db = new PostgresDbContext(
+                new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(connectionString).Options);
+            db.Database.EnsureDeleted();
+        }
         base.Dispose(disposing);
         if (disposing)
         {

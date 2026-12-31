@@ -1,12 +1,22 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql;
 
 namespace Osmosis.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext : DbContext
 {
+    protected const string CaseInsensitive = "NOCASE";
     private const int SqliteUniqueConstraint = 2067;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    {
+    }
+
+    protected AppDbContext(DbContextOptions options) : base(options)
+    {
+    }
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
@@ -21,7 +31,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             return true;
         }
         catch (DbUpdateException ex) when (
-            ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint })
+            ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint }
+                or PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             return false;
         }
@@ -42,7 +53,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Role>(role =>
         {
             role.HasIndex(r => r.Name).IsUnique();
-            role.Property(r => r.Name).HasMaxLength(50).UseCollation("NOCASE");
+            role.Property(r => r.Name).HasMaxLength(50).UseCollation(CaseInsensitive);
             role.HasData(
                 new Role { Id = Role.AdminId, Name = "Admin", IsSystem = true },
                 new Role { Id = Role.UserId, Name = "User" });

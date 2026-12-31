@@ -1,0 +1,45 @@
+name: osmosis
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: osmosis
+      POSTGRES_DB: osmosis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and fill it in}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "osmosis"]
+      interval: 5s
+      retries: 12
+
+  api:
+    build: backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      Database__Provider: Postgres
+      ConnectionStrings__Default: Host=db;Username=osmosis;Database=osmosis;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?Copy .env.example to .env and fill it in}
+      Seed__AdminEmail: ${ADMIN_EMAIL:-admin@osmosis.local}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:?Copy .env.example to .env and fill it in}
+      # Only the web container can reach the API, so its forwarded client address is trusted.
+      TrustedProxies__0: 172.16.0.0/12
+      TrustedProxies__1: 192.168.0.0/16
+
+  web:
+    build: frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NUXT_API_BASE: http://api:8080
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+
+volumes:
+  db:

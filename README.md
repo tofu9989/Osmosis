@@ -33,6 +33,16 @@ Lost the password? Delete `backend/src/Osmosis.Api/osmosis.db` (this erases all 
 
 In development the JWT key is random per start, so restarting the API signs everyone out. Set `Jwt:Key` the same way to keep sessions.
 
+## Run with Docker and PostgreSQL
+
+Copy `.env.example` to `.env`, fill in the secrets, then:
+
+```powershell
+docker compose up -d --build
+```
+
+The site is at http://localhost:3000. Only the web container is exposed; the API and database stay on the internal network. `docker compose down -v` also deletes the database.
+
 ## Test
 
 ```powershell
@@ -81,17 +91,22 @@ Sign-ins, failed sign-ins and every change to profiles, users and roles are reco
 | --- | --- |
 | `Jwt__Key` | Required signing secret, at least 32 characters |
 | `Seed__AdminPassword` | Required on first start, to create the administrator |
-| `ConnectionStrings__Default` | SQLite connection string |
+| `Database__Provider` | `Sqlite` (default) or `Postgres` |
+| `ConnectionStrings__Default` | Connection string for that database |
+| `TrustedProxies__0`, `__1`, ... | Networks (CIDR) whose `X-Forwarded-For` is trusted, when Nuxt is on another host |
 | `NUXT_API_BASE` | API URL as seen from the Nuxt server |
 
-Serve the site over HTTPS: the session cookie is `Secure` in production. If Nuxt and the API run on different hosts, add the Nuxt address to `ForwardedHeadersOptions.KnownProxies` so login rate limiting sees real client IPs.
+Serve the site over HTTPS: the session cookie is `Secure` in production. If Nuxt and the API run on different hosts, set `TrustedProxies` so login rate limiting and the audit log see real client IPs.
 
 ## Database changes
 
 ```powershell
 cd backend
 dotnet tool restore
-dotnet ef migrations add <Name> --project src/Osmosis.Api -o Data/Migrations
+dotnet ef migrations add <Name> --context AppDbContext --project src/Osmosis.Api -o Data/Migrations
+dotnet ef migrations add <Name> --context PostgresDbContext --project src/Osmosis.Api -o Data/PostgresMigrations
 ```
 
-Migrations are applied when the API starts.
+SQLite and PostgreSQL each have their own migrations, so add both. They are applied when the API starts.
+
+Tests use SQLite. To run them on PostgreSQL, set `TEST_POSTGRES` to a server connection string without a database name; CI runs both.

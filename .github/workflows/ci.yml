@@ -16,6 +16,13 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 12
     defaults:
       run:
         working-directory: backend
@@ -24,7 +31,12 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: backend/global.json
-      - run: dotnet test --configuration Release
+      - name: Test on SQLite
+        run: dotnet test --configuration Release
+      - name: Test on PostgreSQL
+        run: dotnet test --configuration Release --no-build
+        env:
+          TEST_POSTGRES: Host=localhost;Username=postgres;Password=ci-only
 
   frontend:
     runs-on: ubuntu-latest
