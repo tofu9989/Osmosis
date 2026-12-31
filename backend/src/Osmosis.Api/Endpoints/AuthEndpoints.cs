@@ -35,6 +35,7 @@ public static class AuthEndpoints
         AppDbContext db,
         IPasswordHasher<User> hasher,
         TokenService tokens,
+        TwoFactor twoFactor,
         AuditLog audit,
         TimeProvider clock,
         CancellationToken ct)
@@ -54,16 +55,42 @@ public static class AuthEndpoints
                 title: "Invalid email or password.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
+        string? details = null;
+        if (user.TotpEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(request.Code))
+            {
+                return CodeRequired("Enter the code from your authenticator app.");
+            }
+
+            var code = await twoFactor.VerifyAsync(user, request.Code, ct);
+            if (code is CodeResult.Wrong or CodeResult.Locked)
+            {
+                audit.Add(AuditActions.LoginFailed, user.Id, email, "two-factor code");
+                await db.SaveChangesAsync(ct);
+                return CodeRequired(code is CodeResult.Locked
+                    ? "Too many wrong codes. Wait 15 minutes and try again."
+                    : "That code is not correct. Enter the newest code from the app.");
+            }
+            details = code is CodeResult.Recovery ? "recovery code" : null;
+        }
+
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = hasher.HashPassword(user, request.Password);
         }
 
         user.LastLoginAt = clock.GetUtcNow().UtcDateTime;
-        audit.Add(AuditActions.Login, user, actor: user);
+        audit.Add(AuditActions.Login, user, details, user);
         await db.SaveChangesAsync(ct);
         return TypedResults.Ok(SignIn(user, tokens));
     }
+
+    /// <summary>The password was right; the client asks for a code and signs in again with both.</summary>
+    private static ProblemHttpResult CodeRequired(string title) => TypedResults.Problem(
+        title: title,
+        statusCode: StatusCodes.Status401Unauthorized,
+        extensions: new Dictionary<string, object?> { ["twoFactorRequired"] = true });
 
     private static Accepted ForgotPassword(ForgotPasswordRequest request, AccountLinks links)
     {
@@ -106,12 +133,12 @@ public static class AuthEndpoints
 
     private static async Task<Ok<UserResponse>> MeAsync(
         ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
-        TypedResults.Ok(UserResponse.From(await CurrentUserAsync(principal, db, ct)));
+        TypedResults.Ok(UserResponse.From(await db.CurrentUserAsync(principal, ct)));
 
     private static async Task<Ok<UserResponse>> UpdateMeAsync(
         UpdateProfileRequest request, ClaimsPrincipal principal, AppDbContext db, AuditLog audit, CancellationToken ct)
     {
-        var user = await CurrentUserAsync(principal, db, ct);
+        var user = await db.CurrentUserAsync(principal, ct);
         var name = request.Name.Trim();
         if (AuditLog.Describe(("name", user.Name, name)) is { } changes)
         {
@@ -133,7 +160,7 @@ public static class AuthEndpoints
         AuditLog audit,
         CancellationToken ct)
     {
-        var user = await CurrentUserAsync(principal, db, ct);
+        var user = await db.CurrentUserAsync(principal, ct);
         if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword)
             == PasswordVerificationResult.Failed)
         {
@@ -148,7 +175,7 @@ public static class AuthEndpoints
         return TypedResults.Ok(SignIn(user, tokens));
     }
 
-    private static Task<User> CurrentUserAsync(ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+    internal static Task<User> CurrentUserAsync(this AppDbContext db, ClaimsPrincipal principal, CancellationToken ct)
     {
         var id = principal.GetUserId();
         return db.Users.SingleAsync(u => u.Id == id, ct);

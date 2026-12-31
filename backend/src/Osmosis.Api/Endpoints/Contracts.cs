@@ -3,9 +3,20 @@ using Osmosis.Api.Data;
 
 namespace Osmosis.Api.Endpoints;
 
+/// <param name="Code">From the authenticator app, or a recovery code. Needed only when two-factor is on.</param>
 public record LoginRequest(
     [Required, EmailAddress, StringLength(254)] string Email,
-    [Required, StringLength(128)] string Password);
+    [Required, StringLength(128)] string Password,
+    [StringLength(30)] string? Code = null);
+
+public record ConfirmPasswordRequest([Required, StringLength(128)] string Password);
+
+public record EnableTwoFactorRequest([Required, StringLength(30)] string Code);
+
+/// <param name="Uri">For the QR code that authenticator apps scan.</param>
+public record TwoFactorSetupResponse(string Secret, string Uri);
+
+public record RecoveryCodesResponse(IReadOnlyList<string> Codes);
 
 public record LoginResponse(string AccessToken, DateTime ExpiresAt, UserResponse User);
 
@@ -50,6 +61,7 @@ public record UserResponse(
     UserRoleResponse Role,
     bool IsActive,
     bool HasPassword,
+    bool TwoFactorEnabled,
     DateTime CreatedAt,
     DateTime? LastLoginAt)
 {
@@ -60,6 +72,7 @@ public record UserResponse(
         new UserRoleResponse(user.Role.Id, user.Role.Name, user.Role.EffectivePermissions),
         user.IsActive,
         user.PasswordHash.Length > 0,
+        user.TotpEnabled,
         user.CreatedAt,
         user.LastLoginAt);
 }

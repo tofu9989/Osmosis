@@ -34,6 +34,7 @@ export interface User {
   isActive: boolean
   /** False until an invited user has chosen a password. */
   hasPassword: boolean
+  twoFactorEnabled: boolean
   createdAt: string
   lastLoginAt: string | null
 }

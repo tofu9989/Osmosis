@@ -93,6 +93,20 @@ namespace Osmosis.Api.Data.PostgresMigrations
                     b.ToTable("AuditEntries");
                 });
 
+            modelBuilder.Entity("Osmosis.Api.Data.RecoveryCode", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("UserId", "CodeHash");
+
+                    b.ToTable("RecoveryCodes");
+                });
+
             modelBuilder.Entity("Osmosis.Api.Data.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -172,6 +186,21 @@ namespace Osmosis.Api.Data.PostgresMigrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool>("TotpEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("TotpFailures")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TotpLastStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("TotpLockedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("TotpSecret")
+                        .HasColumnType("bytea");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -191,6 +220,15 @@ namespace Osmosis.Api.Data.PostgresMigrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Osmosis.Api.Data.RecoveryCode", b =>
+                {
+                    b.HasOne("Osmosis.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Osmosis.Api.Data.User", b =>

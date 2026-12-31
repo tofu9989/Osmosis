@@ -13,6 +13,15 @@ public class User
     /// <summary>Embedded in issued tokens; rotating it revokes every token the user holds.</summary>
     public string SecurityStamp { get; set; } = NewStamp();
 
+    /// <summary>Shared with the user's authenticator app. Not in use until <see cref="TotpEnabled"/> is set.</summary>
+    public byte[]? TotpSecret { get; set; }
+    public bool TotpEnabled { get; set; }
+
+    /// <summary>The last code accepted, so the same one cannot be used twice.</summary>
+    public long TotpLastStep { get; set; }
+    public int TotpFailures { get; set; }
+    public DateTime? TotpLockedUntil { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
 

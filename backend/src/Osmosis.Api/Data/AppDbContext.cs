@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
+    public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
 
     /// <summary>Saves, returning false when a unique value is already taken.</summary>
     public async Task<bool> TrySaveUniqueAsync(CancellationToken ct)
@@ -75,6 +76,13 @@ public class AppDbContext : DbContext
             token.HasIndex(t => t.TokenHash).IsUnique();
             token.Property(t => t.TokenHash).HasMaxLength(64);
             token.HasOne(t => t.User).WithOne().HasForeignKey<AccountToken>(t => t.UserId);
+        });
+
+        modelBuilder.Entity<RecoveryCode>(code =>
+        {
+            code.HasKey(c => new { c.UserId, c.CodeHash });
+            code.Property(c => c.CodeHash).HasMaxLength(64);
+            code.HasOne<User>().WithMany().HasForeignKey(c => c.UserId);
         });
     }
 

@@ -89,6 +89,24 @@ describe('login page', () => {
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
+  it('asks for a two-factor code and signs in again with it', async () => {
+    request
+      .mockRejectedValueOnce(httpError(401, { title: 'Enter the code.', twoFactorRequired: true }))
+      .mockResolvedValueOnce(adminUser)
+
+    const page = await submitLogin()
+    expect(page.find('[role=alert]').exists()).toBe(false)
+    await page.get('#code').setValue('123456')
+    await page.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(request).toHaveBeenLastCalledWith('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'admin@test.local', password: 'secret', code: '123456' },
+    })
+    expect(navigateTo).toHaveBeenCalledWith('/')
+  })
+
   it('shows the API error and stays', async () => {
     request.mockRejectedValue(httpError(401, { title: 'Invalid email or password.' }))
 

@@ -29,6 +29,7 @@ builder.Services.AddSingleton<IEmailSender, EmailSender>();
 builder.Services.AddSingleton<BackgroundJobs>();
 builder.Services.AddHostedService(services => services.GetRequiredService<BackgroundJobs>());
 builder.Services.AddScoped<AccountLinks>();
+builder.Services.AddScoped<TwoFactor>();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
@@ -68,6 +69,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapAuthEndpoints();
+app.MapTwoFactorEndpoints();
 app.MapUserEndpoints();
 app.MapUserCsvEndpoints();
 app.MapDashboardEndpoints();

@@ -98,5 +98,7 @@ const mismatch = computed(() => passwords.confirm !== '' && passwords.confirm !=
         <span role="status" class="text-sm text-green-700">{{ password.saved ? $t('Password changed.') : '' }}</span>
       </div>
     </form>
+
+    <TwoFactorCard />
   </div>
 </template>

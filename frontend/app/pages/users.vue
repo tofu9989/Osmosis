@@ -15,6 +15,7 @@ const editing = ref<User | null>(null)
 const formOpen = ref(false)
 const importOpen = ref(false)
 const deleting = ref<User | null>(null)
+const resetting = ref<User | null>(null)
 
 function openForm(user: User | null) {
   editing.value = user
@@ -95,6 +96,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
             <td class="px-5 py-3">
               <AppBadge :tone="user.isActive ? 'green' : 'slate'">{{ $t(user.isActive ? 'Active' : 'Inactive') }}</AppBadge>
               <AppBadge v-if="!user.hasPassword" tone="slate" class="ml-1">{{ $t('Invited') }}</AppBadge>
+              <AppBadge v-if="user.twoFactorEnabled" tone="indigo" class="ml-1">2FA</AppBadge>
             </td>
             <td class="px-5 py-3 whitespace-nowrap text-slate-500">
               <NuxtTime v-if="user.lastLoginAt" :locale="$t('en-US')" :datetime="user.lastLoginAt" date-style="medium" time-style="short" />
@@ -109,6 +111,14 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
                 @click="sendInvite(user)"
               >
                 {{ $t(invite.saved && invited === user.id ? 'Invite sent' : 'Resend invite') }}
+              </button>
+              <button
+                v-if="canEdit(user) && user.twoFactorEnabled && user.id !== auth.user?.id"
+                type="button"
+                class="mr-4 font-medium text-indigo-600 hover:underline"
+                @click="resetting = user"
+              >
+                {{ $t('Reset two-factor') }}
               </button>
               <button
                 v-if="canEdit(user)"
@@ -140,8 +150,17 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
     <AppPagination :page="users.page" :page-count="users.pageCount" :disabled="users.loading" @change="users.fetchUsers" />
 
     <UserFormDialog v-if="formOpen" :user="editing" @close="formOpen = false" />
+    <ConfirmDialog
+      v-if="resetting"
+      title="Reset two-factor"
+      :name="resetting.name"
+      message="This turns off their code and signs them out, so they can sign in with just their password."
+      confirm-label="Reset two-factor"
+      :action="() => users.resetTwoFactor(resetting!.id)"
+      @close="resetting = null"
+    />
     <UserImportDialog v-if="importOpen" @close="importOpen = false" />
-    <ConfirmDeleteDialog
+    <ConfirmDialog
       v-if="deleting"
       title="Delete user"
       :name="`${deleting.name} (${deleting.email})`"

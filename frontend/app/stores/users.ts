@@ -74,6 +74,11 @@ export const useUsersStore = defineStore('users', () => {
 
   const inviteUser = (id: string) => api(`/api/users/${id}/invite`, { method: 'POST' })
 
+  async function resetTwoFactor(id: string) {
+    await api(`/api/users/${id}/reset-two-factor`, { method: 'POST' })
+    await fetchUsers()
+  }
+
   async function importUsers(file: File) {
     const result = await api<{ imported: number }>('/api/users/import', {
       method: 'POST',
@@ -86,6 +91,6 @@ export const useUsersStore = defineStore('users', () => {
 
   return {
     items, total, page, pageSize, pageCount, search, roleId, status, loading, error,
-    fetchUsers, createUser, updateUser, deleteUser, inviteUser, importUsers, exportUrl,
+    fetchUsers, createUser, updateUser, deleteUser, inviteUser, resetTwoFactor, importUsers, exportUrl,
   }
 })

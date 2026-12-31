@@ -83,7 +83,7 @@ function openForm(role: Role | null) {
     </div>
 
     <RoleFormDialog v-if="formOpen" :role="editing" @close="formOpen = false" />
-    <ConfirmDeleteDialog
+    <ConfirmDialog
       v-if="deleting"
       title="Delete role"
       :name="deleting.name"
