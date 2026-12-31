@@ -24,6 +24,7 @@ beforeAll(async () => {
 
   const router = createRouter()
     .post('/api/auth/login', (await import('../../server/api/auth/login.post')).default)
+    .post('/api/auth/change-password', (await import('../../server/api/auth/change-password.post')).default)
     .post('/api/auth/logout', (await import('../../server/api/auth/logout.post')).default)
     .use('/api/**', (await import('../../server/api/[...path]')).default)
   bff = createServer(toNodeListener(createApp().use(router)))
@@ -66,6 +67,33 @@ describe('login', () => {
 
     expect(response.status).toBe(401)
     expect(await response.json()).toEqual(reply.body)
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+})
+
+describe('change password', () => {
+  const change = () => fetch(`${baseUrl}/api/auth/change-password`, {
+    method: 'POST',
+    headers: { 'cookie': 'osmosis_token=old', 'content-type': 'application/json' },
+    body: '{}',
+  })
+
+  it('swaps the session token without exposing it', async () => {
+    reply.body = { accessToken: 'new-jwt', expiresAt: '2099-01-01T00:00:00Z', user }
+
+    const response = await change()
+
+    expect(received.headers.authorization).toBe('Bearer old')
+    expect(await response.json()).toEqual(user)
+    expect(response.headers.get('set-cookie')).toContain('osmosis_token=new-jwt')
+  })
+
+  it('keeps the session when the current password is wrong', async () => {
+    reply.status = 400
+
+    const response = await change()
+
+    expect(response.status).toBe(400)
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 })

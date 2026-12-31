@@ -5,6 +5,7 @@ const links = computed(() => [
   { to: '/', label: 'Dashboard', visible: true },
   { to: '/users', label: 'Users', visible: auth.can('users.view') },
   { to: '/roles', label: 'Roles', visible: auth.can('roles.manage') },
+  { to: '/audit', label: 'Audit log', visible: auth.can('audit.view') },
 ].filter(link => link.visible))
 
 async function logout() {
@@ -29,10 +30,10 @@ async function logout() {
         </NuxtLink>
       </nav>
       <div class="flex items-center justify-between gap-3 border-t border-slate-800 px-6 py-4">
-        <div class="min-w-0 text-sm">
+        <NuxtLink to="/profile" class="min-w-0 text-sm hover:underline" aria-label="My profile">
           <p class="truncate font-medium text-white">{{ auth.user?.name }}</p>
           <p class="truncate text-xs text-slate-400">{{ auth.user?.email }}</p>
-        </div>
+        </NuxtLink>
         <button type="button" class="shrink-0 text-sm hover:text-white" @click="logout">Log out</button>
       </div>
     </aside>

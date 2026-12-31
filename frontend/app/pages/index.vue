@@ -58,6 +58,7 @@ const cards = computed(() => stats.value
         <AppBadge tone="indigo">{{ auth.user.role.name }}</AppBadge>
         <AppBadge tone="green">Active</AppBadge>
       </div>
+      <NuxtLink to="/profile" class="btn btn-secondary mt-4">Edit profile</NuxtLink>
     </section>
   </div>
 </template>
