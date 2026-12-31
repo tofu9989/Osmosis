@@ -8,6 +8,7 @@ export const makeUser = (overrides: Partial<User> = {}): User => ({
   name: 'Jane',
   role: { id: 'r-user', name: 'User', permissions: [] },
   isActive: true,
+  hasPassword: true,
   createdAt: '2026-01-01T00:00:00Z',
   lastLoginAt: null,
   ...overrides,

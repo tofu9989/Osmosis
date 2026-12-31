@@ -64,20 +64,19 @@ async function submit() {
         <p v-if="error?.fields.email" class="mt-1 text-sm text-red-600">{{ $t(error.fields.email) }}</p>
       </div>
       <div>
-        <label for="user-password" class="label">{{ $t(user ? 'New password (optional)' : 'Password') }}</label>
+        <label for="user-password" class="label">{{ $t(user ? 'New password (optional)' : 'Password (optional)') }}</label>
         <input
           id="user-password"
           v-model="form.password"
           type="password"
           autocomplete="new-password"
-          :required="!user"
           minlength="8"
           maxlength="128"
           class="field"
         >
         <p v-if="error?.fields.password" class="mt-1 text-sm text-red-600">{{ $t(error.fields.password) }}</p>
         <p v-else class="mt-1 text-xs text-slate-500">
-          {{ $t('At least 8 characters.') }} {{ user ? $t('Changing it signs the user out everywhere.') : '' }}
+          {{ $t('At least 8 characters.') }} {{ $t(user ? 'Changing it signs the user out everywhere.' : 'Leave blank to email an invite instead.') }}
         </p>
       </div>
       <div>

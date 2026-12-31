@@ -68,8 +68,10 @@ export const useUsersStore = defineStore('users', () => {
     await fetchUsers(wasLastOnPage ? page.value - 1 : page.value)
   }
 
+  const inviteUser = (id: string) => api(`/api/users/${id}/invite`, { method: 'POST' })
+
   return {
     items, total, page, pageSize, pageCount, search, roleId, status, loading, error,
-    fetchUsers, createUser, updateUser, deleteUser,
+    fetchUsers, createUser, updateUser, deleteUser, inviteUser,
   }
 })

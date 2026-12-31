@@ -11,6 +11,8 @@ public static class AuditActions
     public const string LoginFailed = "auth.login_failed";
     public const string ProfileUpdated = "profile.updated";
     public const string PasswordChanged = "profile.password_changed";
+    public const string PasswordReset = "auth.password_reset";
+    public const string UserInvited = "user.invited";
     public const string UserCreated = "user.created";
     public const string UserUpdated = "user.updated";
     public const string UserDeleted = "user.deleted";

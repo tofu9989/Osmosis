@@ -23,6 +23,13 @@ public class PostgresDbContext(DbContextOptions<PostgresDbContext> options) : Ap
     }
 }
 
+/// <summary>Used only by <c>dotnet ef</c>. Without it, the PostgreSQL factory below would be picked for both.</summary>
+public class SqliteDesignTimeFactory : IDesignTimeDbContextFactory<AppDbContext>
+{
+    public AppDbContext CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=design-time.db").Options);
+}
+
 /// <summary>Used only by <c>dotnet ef</c>; adding a migration never connects.</summary>
 public class PostgresDesignTimeFactory : IDesignTimeDbContextFactory<PostgresDbContext>
 {

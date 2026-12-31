@@ -3,9 +3,11 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using MimeKit;
 using Osmosis.Api.Audit;
 using Osmosis.Api.Auth;
 using Osmosis.Api.Data;
+using Osmosis.Api.Email;
 
 namespace Osmosis.Api.Endpoints;
 
@@ -18,6 +20,7 @@ public static class UserEndpoints
         group.MapGet("/{id:guid}", GetAsync).WithName("GetUser").RequireAuthorization(Permissions.UsersView);
         group.MapPost("/", CreateAsync).RequireAuthorization(Permissions.UsersManage);
         group.MapPut("/{id:guid}", UpdateAsync).RequireAuthorization(Permissions.UsersManage);
+        group.MapPost("/{id:guid}/invite", InviteAsync).RequireAuthorization(Permissions.UsersManage);
         group.MapDelete("/{id:guid}", DeleteAsync).RequireAuthorization(Permissions.UsersManage);
     }
 
@@ -69,6 +72,7 @@ public static class UserEndpoints
         AppDbContext db,
         IPasswordHasher<User> hasher,
         AuditLog audit,
+        AccountLinks links,
         TimeProvider clock,
         CancellationToken ct)
     {
@@ -81,6 +85,10 @@ public static class UserEndpoints
         {
             return Problems.ExceedsOwnPermissions();
         }
+        if (request.Password is null && !links.CanSend)
+        {
+            return EmailNotConfigured();
+        }
 
         var user = new User
         {
@@ -90,13 +98,55 @@ public static class UserEndpoints
             IsActive = request.IsActive,
             CreatedAt = clock.GetUtcNow().UtcDateTime,
         };
-        user.PasswordHash = hasher.HashPassword(user, request.Password);
         db.Users.Add(user);
         audit.Add(AuditActions.UserCreated, user, $"role: {role.Name}");
+        MimeMessage? invite = null;
+        if (request.Password is null)
+        {
+            invite = await links.PrepareInviteAsync(user, ct);
+        }
+        else
+        {
+            user.PasswordHash = hasher.HashPassword(user, request.Password);
+        }
 
-        return await db.TrySaveUniqueAsync(ct)
-            ? TypedResults.CreatedAtRoute(UserResponse.From(user), "GetUser", new { id = user.Id })
-            : EmailTaken();
+        if (!await db.TrySaveUniqueAsync(ct))
+        {
+            return EmailTaken();
+        }
+        if (invite is not null)
+        {
+            links.Send(invite);
+        }
+        return TypedResults.CreatedAtRoute(UserResponse.From(user), "GetUser", new { id = user.Id });
+    }
+
+    private static async Task<Results<Accepted, NotFound, ProblemHttpResult>> InviteAsync(
+        Guid id, ClaimsPrincipal principal, AppDbContext db, AccountLinks links, AuditLog audit, CancellationToken ct)
+    {
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null)
+        {
+            return TypedResults.NotFound();
+        }
+        if (!principal.HoldsAll(user.Role.EffectivePermissions))
+        {
+            return Problems.ExceedsOwnPermissions();
+        }
+        if (user.PasswordHash.Length > 0 || !user.IsActive)
+        {
+            return Problems.Conflict("Only active users who have not set a password can be invited.");
+        }
+        if (!links.CanSend)
+        {
+            return EmailNotConfigured();
+        }
+
+        var invite = await links.PrepareInviteAsync(user, ct);
+        audit.Add(AuditActions.UserInvited, user);
+        await db.SaveChangesAsync(ct);
+        links.Send(invite);
+        return TypedResults.Accepted((string?)null);
     }
 
     private static async Task<Results<Ok<UserResponse>, NotFound, ValidationProblem, ProblemHttpResult>> UpdateAsync(
@@ -106,6 +156,7 @@ public static class UserEndpoints
         AppDbContext db,
         IPasswordHasher<User> hasher,
         AuditLog audit,
+        AccountLinks links,
         CancellationToken ct)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
@@ -142,6 +193,10 @@ public static class UserEndpoints
             changes = changes is null ? "password reset" : $"{changes}; password reset";
         }
 
+        if (user.Email != email || request.Password is not null)
+        {
+            await links.RevokeAsync(id, ct);
+        }
         user.Email = email;
         user.Name = name;
         user.Role = role;
@@ -192,6 +247,9 @@ public static class UserEndpoints
         }
         return TypedResults.NoContent();
     }
+
+    private static ProblemHttpResult EmailNotConfigured() =>
+        Problems.Conflict("Email is not set up on the server, so invites cannot be sent.");
 
     private static ProblemHttpResult EmailTaken() => Problems.Conflict("Email is already in use.");
 

@@ -19,24 +19,6 @@ const password = useSubmit(async () => {
   Object.assign(passwords, { current: '', next: '', confirm: '' })
 })
 const mismatch = computed(() => passwords.confirm !== '' && passwords.confirm !== passwords.next)
-
-function useSubmit(action: () => Promise<void>) {
-  const state = reactive({ saving: false, saved: false, error: null as ApiError | null, submit })
-  async function submit() {
-    Object.assign(state, { saving: true, saved: false, error: null })
-    try {
-      await action()
-      state.saved = true
-    }
-    catch (cause) {
-      state.error = parseApiError(cause)
-    }
-    finally {
-      state.saving = false
-    }
-  }
-  return state
-}
 </script>
 
 <template>

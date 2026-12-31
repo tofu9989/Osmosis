@@ -117,6 +117,26 @@ export default {
   'Manage roles': 'จัดการบทบาท',
   'View audit log': 'ดูบันทึกการใช้งาน',
 
+  // Email links
+  'Forgot password': 'ลืมรหัสผ่าน',
+  'Forgot password?': 'ลืมรหัสผ่าน?',
+  'Send link': 'ส่งลิงก์',
+  'If that address has an account, a link to set a new password is on its way. It works for 1 hour.': 'หากมีบัญชีที่ใช้อีเมลนี้ ระบบกำลังส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้ ลิงก์ใช้ได้ 1 ชั่วโมง',
+  'Back to sign in': 'กลับไปหน้าเข้าสู่ระบบ',
+  'Set a new password': 'ตั้งรหัสผ่านใหม่',
+  'Your password is set. You can sign in now.': 'ตั้งรหัสผ่านแล้ว เข้าสู่ระบบได้เลย',
+  'Request a new link': 'ขอลิงก์ใหม่',
+  'This link is invalid or has expired.': 'ลิงก์นี้ไม่ถูกต้องหรือหมดอายุแล้ว',
+  'Password (optional)': 'รหัสผ่าน (ไม่บังคับ)',
+  'Leave blank to email an invite instead.': 'เว้นว่างไว้เพื่อส่งคำเชิญทางอีเมลแทน',
+  'Invited': 'รอตอบรับคำเชิญ',
+  'Resend invite': 'ส่งคำเชิญอีกครั้ง',
+  'Invite sent': 'ส่งคำเชิญแล้ว',
+  'Password reset by email': 'ตั้งรหัสผ่านใหม่ผ่านอีเมล',
+  'Invite resent': 'ส่งคำเชิญอีกครั้ง',
+  'Email is not set up on the server, so invites cannot be sent.': 'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าอีเมล จึงส่งคำเชิญไม่ได้',
+  'Only active users who have not set a password can be invited.': 'ส่งคำเชิญได้เฉพาะผู้ใช้ที่เปิดใช้งานและยังไม่ได้ตั้งรหัสผ่าน',
+
   // Audit log
   '{count} events': '{count} เหตุการณ์',
   'Action': 'การกระทำ',

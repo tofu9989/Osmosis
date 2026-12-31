@@ -1,11 +1,16 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading.Channels;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
 using Osmosis.Api.Data;
+using Osmosis.Api.Email;
 using Osmosis.Api.Endpoints;
 
 namespace Osmosis.Api.Tests;
@@ -25,6 +30,9 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
         ? $"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared"
         : $"{PostgresServer};Database=test_{Guid.NewGuid():N};Maximum Pool Size=5";
     private SqliteConnection? keepAlive;
+    private readonly FakeEmailSender emails = new();
+
+    public ChannelReader<MimeMessage> Emails => emails.Sent.Reader;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -39,6 +47,8 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
         builder.UseSetting("Database:Provider", PostgresServer is null ? "Sqlite" : "Postgres");
         builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.UseSetting("Jwt:Key", JwtKey);
+        builder.UseSetting("Email:Host", "test");
+        builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(emails));
         builder.UseSetting("Seed:AdminEmail", AdminEmail);
         builder.UseSetting("Seed:AdminPassword", Password);
         builder.UseSetting("RateLimiting:LoginPermitsPerMinute", loginPermits.ToString());
@@ -65,6 +75,14 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
             "/api/users", new CreateUserRequest(email, name, Password, roleId ?? Role.UserId), Json);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UserResponse>(Json))!;
+    }
+
+    private sealed class FakeEmailSender : IEmailSender
+    {
+        public Channel<MimeMessage> Sent { get; } = Channel.CreateUnbounded<MimeMessage>();
+
+        public Task SendAsync(MimeMessage message, CancellationToken ct) =>
+            Sent.Writer.WriteAsync(message, ct).AsTask();
     }
 
     protected override void Dispose(bool disposing)

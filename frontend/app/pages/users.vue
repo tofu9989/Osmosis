@@ -20,6 +20,15 @@ function openForm(user: User | null) {
   formOpen.value = true
 }
 
+const invited = ref<string | null>(null)
+const invite = useSubmit(async () => {
+  await users.inviteUser(invited.value!)
+})
+function sendInvite(user: User) {
+  invited.value = user.id
+  return invite.submit()
+}
+
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => users.search, () => {
   clearTimeout(searchTimer)
@@ -54,6 +63,8 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 
     <p v-if="users.error || roles.error" role="alert" class="alert mt-4">{{ $t(users.error || roles.error) }}</p>
 
+    <p v-if="invite.error" role="alert" class="alert mt-4">{{ $t(invite.error.message) }}</p>
+
     <div class="card mt-4 overflow-x-auto" :aria-busy="users.loading">
       <table class="w-full text-left text-sm" :class="{ 'opacity-60': users.loading }">
         <thead class="border-b border-slate-200 text-xs text-slate-500 uppercase">
@@ -76,12 +87,22 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
             </td>
             <td class="px-5 py-3">
               <AppBadge :tone="user.isActive ? 'green' : 'slate'">{{ $t(user.isActive ? 'Active' : 'Inactive') }}</AppBadge>
+              <AppBadge v-if="!user.hasPassword" tone="slate" class="ml-1">{{ $t('Invited') }}</AppBadge>
             </td>
             <td class="px-5 py-3 whitespace-nowrap text-slate-500">
-              <NuxtTime :locale="$t('en-US')" v-if="user.lastLoginAt" :datetime="user.lastLoginAt" date-style="medium" time-style="short" />
+              <NuxtTime v-if="user.lastLoginAt" :locale="$t('en-US')" :datetime="user.lastLoginAt" date-style="medium" time-style="short" />
               <template v-else>{{ $t('Never') }}</template>
             </td>
             <td class="px-5 py-3 text-right whitespace-nowrap">
+              <button
+                v-if="canEdit(user) && user.isActive && !user.hasPassword"
+                type="button"
+                class="mr-4 font-medium text-indigo-600 hover:underline"
+                :disabled="invite.saving"
+                @click="sendInvite(user)"
+              >
+                {{ $t(invite.saved && invited === user.id ? 'Invite sent' : 'Resend invite') }}
+              </button>
               <button
                 v-if="canEdit(user)"
                 type="button"

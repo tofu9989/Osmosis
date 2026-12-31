@@ -9,16 +9,23 @@ public record LoginRequest(
 
 public record LoginResponse(string AccessToken, DateTime ExpiresAt, UserResponse User);
 
+public record ForgotPasswordRequest([Required, EmailAddress, StringLength(254)] string Email);
+
+public record ResetPasswordRequest(
+    [Required, StringLength(100)] string Token,
+    [Required, StringLength(128, MinimumLength = 8)] string NewPassword);
+
 public record UpdateProfileRequest([Required, StringLength(100)] string Name);
 
 public record ChangePasswordRequest(
     [Required, StringLength(128)] string CurrentPassword,
     [Required, StringLength(128, MinimumLength = 8)] string NewPassword);
 
+/// <param name="Password">Leave null to email the user an invite to choose their own.</param>
 public record CreateUserRequest(
     [Required, EmailAddress, StringLength(254)] string Email,
     [Required, StringLength(100)] string Name,
-    [Required, StringLength(128, MinimumLength = 8)] string Password,
+    [StringLength(128, MinimumLength = 8)] string? Password,
     Guid RoleId,
     bool IsActive = true);
 
@@ -38,6 +45,7 @@ public record UserResponse(
     string Name,
     UserRoleResponse Role,
     bool IsActive,
+    bool HasPassword,
     DateTime CreatedAt,
     DateTime? LastLoginAt)
 {
@@ -47,6 +55,7 @@ public record UserResponse(
         user.Name,
         new UserRoleResponse(user.Role.Id, user.Role.Name, user.Role.EffectivePermissions),
         user.IsActive,
+        user.PasswordHash.Length > 0,
         user.CreatedAt,
         user.LastLoginAt);
 }

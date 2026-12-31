@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
 
     /// <summary>Saves, returning false when a unique value is already taken.</summary>
     public async Task<bool> TrySaveUniqueAsync(CancellationToken ct)
@@ -66,6 +67,14 @@ public class AppDbContext : DbContext
             entry.Property(e => e.ActorEmail).HasMaxLength(254);
             entry.Property(e => e.Target).HasMaxLength(254);
             entry.Property(e => e.IpAddress).HasMaxLength(45);
+        });
+
+        modelBuilder.Entity<AccountToken>(token =>
+        {
+            token.HasKey(t => t.UserId);
+            token.HasIndex(t => t.TokenHash).IsUnique();
+            token.Property(t => t.TokenHash).HasMaxLength(64);
+            token.HasOne(t => t.User).WithOne().HasForeignKey<AccountToken>(t => t.UserId);
         });
     }
 

@@ -1,3 +1,5 @@
+const publicPages = ['/forgot-password', '/reset-password']
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuthStore()
   if (!auth.ready) {
@@ -6,6 +8,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   if (to.path === '/login') {
     return auth.user ? navigateTo('/') : undefined
+  }
+  if (publicPages.includes(to.path)) {
+    return
   }
   if (!auth.user) {
     return navigateTo({

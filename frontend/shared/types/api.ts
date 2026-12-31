@@ -32,6 +32,8 @@ export interface User {
   name: string
   role: UserRole
   isActive: boolean
+  /** False until an invited user has chosen a password. */
+  hasPassword: boolean
   createdAt: string
   lastLoginAt: string | null
 }
@@ -63,6 +65,6 @@ export interface UserInput {
   name: string
   roleId: string
   isActive: boolean
-  /** Required when creating; omit when updating to keep the current password. */
+  /** Omit when creating to email an invite, or when updating to keep the current password. */
   password?: string
 }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Osmosis.Api.Audit;
 using Osmosis.Api.Auth;
 using Osmosis.Api.Data;
+using Osmosis.Api.Email;
 
 namespace Osmosis.Api.Endpoints;
 
@@ -20,6 +21,8 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/api/auth");
         group.MapPost("/login", LoginAsync).RequireRateLimiting(LoginRateLimit);
+        group.MapPost("/forgot-password", ForgotPassword).RequireRateLimiting(LoginRateLimit);
+        group.MapPost("/reset-password", ResetPasswordAsync).RequireRateLimiting(LoginRateLimit);
         group.MapGet("/me", MeAsync).RequireAuthorization();
         group.MapPut("/me", UpdateMeAsync).RequireAuthorization();
         group.MapPost("/change-password", ChangePasswordAsync)
@@ -39,9 +42,9 @@ public static class AuthEndpoints
         var email = User.NormalizeEmail(request.Email);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email, ct);
 
-        // Always hash, so response time does not reveal whether the account exists.
-        var result = hasher.VerifyHashedPassword(
-            user ?? UnknownUser, user?.PasswordHash ?? UnknownUserHash, request.Password);
+        // Always hash, so response time does not reveal whether the account exists or is still waiting on its invite.
+        var hash = user is { PasswordHash.Length: > 0 } ? user.PasswordHash : UnknownUserHash;
+        var result = hasher.VerifyHashedPassword(user ?? UnknownUser, hash, request.Password);
 
         if (user is not { IsActive: true } || result == PasswordVerificationResult.Failed)
         {
@@ -61,6 +64,45 @@ public static class AuthEndpoints
         await db.SaveChangesAsync(ct);
         return TypedResults.Ok(SignIn(user, tokens));
     }
+
+    private static Accepted ForgotPassword(ForgotPasswordRequest request, AccountLinks links)
+    {
+        links.RequestReset(User.NormalizeEmail(request.Email));
+        return TypedResults.Accepted((string?)null);
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ResetPasswordAsync(
+        ResetPasswordRequest request,
+        AppDbContext db,
+        AccountLinks links,
+        IPasswordHasher<User> hasher,
+        AuditLog audit,
+        CancellationToken ct)
+    {
+        var token = await links.FindAsync(request.Token, ct);
+        if (token is null)
+        {
+            return InvalidLink();
+        }
+
+        token.User.PasswordHash = hasher.HashPassword(token.User, request.NewPassword);
+        token.User.RevokeTokens();
+        db.AccountTokens.Remove(token);
+        audit.Add(AuditActions.PasswordReset, token.User, actor: token.User);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another request used the same link first.
+            return InvalidLink();
+        }
+        return TypedResults.NoContent();
+    }
+
+    private static ProblemHttpResult InvalidLink() => TypedResults.Problem(
+        title: "This link is invalid or has expired.", statusCode: StatusCodes.Status400BadRequest);
 
     private static async Task<Ok<UserResponse>> MeAsync(
         ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
@@ -87,6 +129,7 @@ public static class AuthEndpoints
         AppDbContext db,
         IPasswordHasher<User> hasher,
         TokenService tokens,
+        AccountLinks links,
         AuditLog audit,
         CancellationToken ct)
     {
@@ -97,6 +140,7 @@ public static class AuthEndpoints
             return Problems.Invalid(nameof(request.CurrentPassword), "Current password is incorrect.");
         }
 
+        await links.RevokeAsync(user.Id, ct);
         user.PasswordHash = hasher.HashPassword(user, request.NewPassword);
         user.RevokeTokens();
         audit.Add(AuditActions.PasswordChanged, user);
