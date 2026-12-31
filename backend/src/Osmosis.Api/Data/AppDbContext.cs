@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -5,7 +6,26 @@ namespace Osmosis.Api.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    private const int SqliteUniqueConstraint = 2067;
+
     public DbSet<User> Users => Set<User>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
+    /// <summary>Saves, returning false when a unique value is already taken.</summary>
+    public async Task<bool> TrySaveUniqueAsync(CancellationToken ct)
+    {
+        try
+        {
+            await SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint })
+        {
+            return false;
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -14,8 +34,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             user.HasIndex(u => u.Email).IsUnique();
             user.Property(u => u.Email).HasMaxLength(254);
             user.Property(u => u.Name).HasMaxLength(100);
-            user.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
             user.Property(u => u.SecurityStamp).HasMaxLength(32);
+            user.HasOne(u => u.Role).WithMany().OnDelete(DeleteBehavior.Restrict);
+            user.Navigation(u => u.Role).AutoInclude();
+        });
+
+        modelBuilder.Entity<Role>(role =>
+        {
+            role.HasIndex(r => r.Name).IsUnique();
+            role.Property(r => r.Name).HasMaxLength(50).UseCollation("NOCASE");
+            role.HasData(
+                new Role { Id = Role.AdminId, Name = "Admin", IsSystem = true },
+                new Role { Id = Role.UserId, Name = "User" });
+        });
+
+        modelBuilder.Entity<AuditEntry>(entry =>
+        {
+            entry.HasIndex(e => e.At);
+            entry.Property(e => e.Action).HasMaxLength(50);
+            entry.Property(e => e.ActorEmail).HasMaxLength(254);
+            entry.Property(e => e.Target).HasMaxLength(254);
+            entry.Property(e => e.IpAddress).HasMaxLength(45);
         });
     }
 

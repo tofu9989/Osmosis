@@ -7,15 +7,17 @@ const emit = defineEmits<{ close: [] }>()
 
 const auth = useAuthStore()
 const users = useUsersStore()
+const roles = useRolesStore()
 
 const form = reactive({
   name: props.user?.name ?? '',
   email: props.user?.email ?? '',
-  role: props.user?.role ?? 'User' as UserRole,
+  roleId: props.user?.role.id ?? '',
   isActive: props.user?.isActive ?? true,
   password: '',
 })
 const isSelf = computed(() => props.user?.id === auth.user?.id)
+const roleOptions = computed(() => roles.items.filter(role => auth.holdsAll(role.permissions)))
 const error = ref<ApiError | null>(null)
 const saving = ref(false)
 const dialog = useTemplateRef('dialog')
@@ -80,10 +82,11 @@ async function submit() {
       </div>
       <div>
         <label for="user-role" class="label">Role</label>
-        <select id="user-role" v-model="form.role" :disabled="isSelf" class="field">
-          <option value="User">User</option>
-          <option value="Admin">Admin</option>
+        <select id="user-role" v-model="form.roleId" required :disabled="isSelf" class="field">
+          <option value="" disabled>Select a role</option>
+          <option v-for="role in roleOptions" :key="role.id" :value="role.id">{{ role.name }}</option>
         </select>
+        <p v-if="error?.fields.roleId" class="mt-1 text-sm text-red-600">{{ error.fields.roleId }}</p>
       </div>
       <label class="flex items-center gap-2 text-sm text-slate-700">
         <input v-model="form.isActive" type="checkbox" :disabled="isSelf" class="size-4 accent-indigo-600">

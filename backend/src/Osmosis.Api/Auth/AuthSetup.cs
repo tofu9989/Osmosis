@@ -10,7 +10,8 @@ namespace Osmosis.Api.Auth;
 
 public static class AuthSetup
 {
-    public const string AdminPolicy = "Admin";
+    /// <summary>Role names are needed both to manage roles and to filter or edit users.</summary>
+    public const string RolesReadPolicy = "roles.read";
 
     public static IServiceCollection AddJwtAuth(this IServiceCollection services)
     {
@@ -33,30 +34,47 @@ public static class AuthSetup
                     ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                     ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = AppClaims.Name,
-                    RoleClaimType = AppClaims.Role,
                 };
-                bearer.Events = new JwtBearerEvents { OnTokenValidated = RejectRevokedTokenAsync };
+                bearer.Events = new JwtBearerEvents { OnTokenValidated = LoadCurrentAccessAsync };
             });
 
-        services.AddAuthorizationBuilder()
-            .AddPolicy(AdminPolicy, policy => policy.RequireRole(nameof(UserRole.Admin)));
+        var authorization = services.AddAuthorizationBuilder();
+        foreach (var permission in Permissions.All)
+        {
+            authorization.AddPolicy(permission, policy => policy.RequireClaim(AppClaims.Permission, permission));
+        }
+        authorization.AddPolicy(RolesReadPolicy, policy =>
+            policy.RequireClaim(AppClaims.Permission, Permissions.UsersView, Permissions.RolesManage));
         return services;
     }
 
     public static Guid GetUserId(this ClaimsPrincipal principal) =>
         Guid.Parse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
 
-    // Deleting, disabling, demoting or resetting the password of a user must take effect immediately.
-    private static async Task RejectRevokedTokenAsync(TokenValidatedContext context)
+    /// <summary>
+    /// Guards against privilege escalation: nobody may grant, or act on someone holding, permissions they lack.
+    /// </summary>
+    public static bool HoldsAll(this ClaimsPrincipal principal, IEnumerable<string> permissions) =>
+        permissions.All(p => principal.HasClaim(AppClaims.Permission, p));
+
+    // Permissions come from the database rather than the token, so revoking access takes effect immediately.
+    private static async Task LoadCurrentAccessAsync(TokenValidatedContext context)
     {
-        var stamp = context.Principal?.FindFirstValue(AppClaims.Stamp);
-        if (Guid.TryParse(context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id))
+        var principal = context.Principal!;
+        var stamp = principal.FindFirstValue(AppClaims.Stamp);
+        if (Guid.TryParse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id))
         {
             var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            if (await db.Users.AnyAsync(
-                    u => u.Id == id && u.IsActive && u.SecurityStamp == stamp,
-                    context.HttpContext.RequestAborted))
+            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(
+                u => u.Id == id && u.IsActive && u.SecurityStamp == stamp,
+                context.HttpContext.RequestAborted);
+            if (user is not null)
             {
+                principal.AddIdentity(new ClaimsIdentity(
+                [
+                    new Claim(AppClaims.Email, user.Email),
+                    .. user.Role.EffectivePermissions.Select(p => new Claim(AppClaims.Permission, p)),
+                ]));
                 return;
             }
         }

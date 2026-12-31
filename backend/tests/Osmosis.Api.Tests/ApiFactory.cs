@@ -1,7 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -16,10 +15,7 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
     public const string Password = "Passw0rd!";
     public const string JwtKey = "test-only-signing-key-0123456789-abcdef";
 
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() },
-    };
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly string connectionString = $"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared";
     private SqliteConnection? keepAlive;
@@ -53,10 +49,10 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
     public Task<HttpClient> AdminClientAsync() => ClientForAsync(AdminEmail);
 
     public static async Task<UserResponse> CreateUserAsync(
-        HttpClient admin, string email, string name = "Some User", UserRole role = UserRole.User)
+        HttpClient admin, string email, string name = "Some User", Guid? roleId = null)
     {
         var response = await admin.PostAsJsonAsync(
-            "/api/users", new CreateUserRequest(email, name, Password, role), Json);
+            "/api/users", new CreateUserRequest(email, name, Password, roleId ?? Role.UserId), Json);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UserResponse>(Json))!;
     }

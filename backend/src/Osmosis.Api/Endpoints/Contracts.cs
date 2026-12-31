@@ -9,32 +9,57 @@ public record LoginRequest(
 
 public record LoginResponse(string AccessToken, DateTime ExpiresAt, UserResponse User);
 
+public record UpdateProfileRequest([Required, StringLength(100)] string Name);
+
+public record ChangePasswordRequest(
+    [Required, StringLength(128)] string CurrentPassword,
+    [Required, StringLength(128, MinimumLength = 8)] string NewPassword);
+
 public record CreateUserRequest(
     [Required, EmailAddress, StringLength(254)] string Email,
     [Required, StringLength(100)] string Name,
     [Required, StringLength(128, MinimumLength = 8)] string Password,
-    UserRole Role,
+    Guid RoleId,
     bool IsActive = true);
 
 /// <param name="Password">Leave null to keep the current password.</param>
 public record UpdateUserRequest(
     [Required, EmailAddress, StringLength(254)] string Email,
     [Required, StringLength(100)] string Name,
-    UserRole Role,
+    Guid RoleId,
     bool IsActive,
     [StringLength(128, MinimumLength = 8)] string? Password = null);
+
+public record UserRoleResponse(Guid Id, string Name, IReadOnlyList<string> Permissions);
 
 public record UserResponse(
     Guid Id,
     string Email,
     string Name,
-    UserRole Role,
+    UserRoleResponse Role,
     bool IsActive,
     DateTime CreatedAt,
     DateTime? LastLoginAt)
 {
     public static UserResponse From(User user) => new(
-        user.Id, user.Email, user.Name, user.Role, user.IsActive, user.CreatedAt, user.LastLoginAt);
+        user.Id,
+        user.Email,
+        user.Name,
+        new UserRoleResponse(user.Role.Id, user.Role.Name, user.Role.EffectivePermissions),
+        user.IsActive,
+        user.CreatedAt,
+        user.LastLoginAt);
+}
+
+public record RoleRequest(
+    [Required, StringLength(50)] string Name,
+    [Required] IReadOnlyList<string> Permissions);
+
+public record RoleResponse(
+    Guid Id, string Name, bool IsSystem, IReadOnlyList<string> Permissions, int UserCount)
+{
+    public static RoleResponse From(Role role, int userCount) =>
+        new(role.Id, role.Name, role.IsSystem, role.EffectivePermissions, userCount);
 }
 
 public record PagedResponse<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);

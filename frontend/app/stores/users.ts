@@ -7,7 +7,7 @@ export const useUsersStore = defineStore('users', () => {
   const page = ref(1)
   const pageSize = ref(10)
   const search = ref('')
-  const role = ref<UserRole | ''>('')
+  const roleId = ref('')
   const status = ref<'' | 'active' | 'inactive'>('')
   const loading = ref(false)
   const error = ref('')
@@ -25,7 +25,7 @@ export const useUsersStore = defineStore('users', () => {
           page: targetPage,
           pageSize: pageSize.value,
           search: search.value.trim() || undefined,
-          role: role.value || undefined,
+          roleId: roleId.value || undefined,
           isActive: status.value ? status.value === 'active' : undefined,
         },
       })
@@ -69,7 +69,7 @@ export const useUsersStore = defineStore('users', () => {
   }
 
   return {
-    items, total, page, pageSize, pageCount, search, role, status, loading, error,
+    items, total, page, pageSize, pageCount, search, roleId, status, loading, error,
     fetchUsers, createUser, updateUser, deleteUser,
   }
 })

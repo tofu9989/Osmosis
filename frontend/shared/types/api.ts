@@ -1,4 +1,30 @@
-export type UserRole = 'User' | 'Admin'
+export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'audit.view'
+
+export interface UserRole {
+  id: string
+  name: string
+  permissions: Permission[]
+}
+
+export interface Role extends UserRole {
+  isSystem: boolean
+  userCount: number
+}
+
+export interface RoleInput {
+  name: string
+  permissions: Permission[]
+}
+
+export interface AuditEntry {
+  id: number
+  at: string
+  action: string
+  actorEmail: string | null
+  target: string
+  details: string | null
+  ipAddress: string | null
+}
 
 export interface User {
   id: string
@@ -34,7 +60,7 @@ export interface DashboardStats {
 export interface UserInput {
   email: string
   name: string
-  role: UserRole
+  roleId: string
   isActive: boolean
   /** Required when creating; omit when updating to keep the current password. */
   password?: string

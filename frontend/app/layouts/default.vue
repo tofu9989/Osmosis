@@ -2,9 +2,10 @@
 const auth = useAuthStore()
 
 const links = computed(() => [
-  { to: '/', label: 'Dashboard' },
-  ...(auth.isAdmin ? [{ to: '/users', label: 'Users' }] : []),
-])
+  { to: '/', label: 'Dashboard', visible: true },
+  { to: '/users', label: 'Users', visible: auth.can('users.view') },
+  { to: '/roles', label: 'Roles', visible: auth.can('roles.manage') },
+].filter(link => link.visible))
 
 async function logout() {
   await auth.logout()
@@ -16,7 +17,7 @@ async function logout() {
   <div class="min-h-screen bg-slate-50 text-slate-900 md:flex">
     <aside class="flex flex-col bg-slate-900 text-slate-300 md:sticky md:top-0 md:h-screen md:w-60">
       <p class="px-6 pt-5 text-lg font-semibold text-white">Osmosis</p>
-      <nav aria-label="Main" class="flex gap-1 p-3 md:flex-1 md:flex-col">
+      <nav aria-label="Main" class="flex flex-wrap gap-1 p-3 md:flex-1 md:flex-col">
         <NuxtLink
           v-for="link in links"
           :key="link.to"

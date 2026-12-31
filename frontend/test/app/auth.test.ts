@@ -50,13 +50,13 @@ describe('auth middleware', () => {
     expect(navigateTo).toHaveBeenCalledWith({ path: '/login', query: { redirect: '/users' } })
   })
 
-  it('keeps regular users out of admin pages', async () => {
-    await visit('/users', makeUser(), { adminOnly: true })
+  it('keeps users out of pages they lack permission for', async () => {
+    await visit('/users', makeUser(), { permission: 'users.view' })
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 
-  it('lets admins into admin pages', async () => {
-    await visit('/users', adminUser, { adminOnly: true })
+  it('lets users into pages they have permission for', async () => {
+    await visit('/users', adminUser, { permission: 'users.view' })
     expect(navigateTo).not.toHaveBeenCalled()
   })
 
@@ -85,7 +85,7 @@ describe('login page', () => {
       method: 'POST',
       body: { email: 'admin@test.local', password: 'secret' },
     })
-    expect(useAuthStore().isAdmin).toBe(true)
+    expect(useAuthStore().can('users.view')).toBe(true)
     expect(navigateTo).toHaveBeenCalledWith('/')
   })
 

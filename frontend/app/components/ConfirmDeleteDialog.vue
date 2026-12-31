@@ -1,8 +1,7 @@
 <script setup lang="ts">
-const props = defineProps<{ user: User }>()
+const props = defineProps<{ title: string, name: string, action: () => Promise<void> }>()
 const emit = defineEmits<{ close: [] }>()
 
-const users = useUsersStore()
 const error = ref('')
 const deleting = ref(false)
 const dialog = useTemplateRef('dialog')
@@ -13,7 +12,7 @@ async function confirm() {
   deleting.value = true
   error.value = ''
   try {
-    await users.deleteUser(props.user.id)
+    await props.action()
     emit('close')
   }
   catch (cause) {
@@ -26,10 +25,10 @@ async function confirm() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="dialog" aria-labelledby="user-delete-title" @close="emit('close')">
-    <h2 id="user-delete-title" class="text-lg font-semibold">Delete user</h2>
-    <p class="mt-2 text-sm text-slate-600">
-      Permanently delete <strong>{{ user.name }}</strong> ({{ user.email }})? This cannot be undone.
+  <dialog ref="dialog" class="dialog" aria-labelledby="confirm-delete-title" @close="emit('close')">
+    <h2 id="confirm-delete-title" class="text-lg font-semibold">{{ title }}</h2>
+    <p class="mt-2 text-sm break-words text-slate-600">
+      Permanently delete <strong>{{ name }}</strong>? This cannot be undone.
     </p>
     <p v-if="error" role="alert" class="alert mt-4">{{ error }}</p>
     <div class="mt-6 flex justify-end gap-2">

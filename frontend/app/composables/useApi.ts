@@ -1,7 +1,7 @@
 type ApiOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   query?: Record<string, unknown>
-  body?: Record<string, unknown> | UserInput
+  body?: object
 }
 
 /** Calls the API with the session cookie (also during SSR) and returns to login once the session ends. */
@@ -15,9 +15,14 @@ export function useApi() {
       return await request<T>(url, options)
     }
     catch (error) {
-      if (getErrorStatus(error) === 401) {
+      const status = getErrorStatus(error)
+      if (status === 401) {
         auth.user = null
         await nuxtApp.runWithContext(() => navigateTo('/login'))
+      }
+      else if (status === 403) {
+        // Permissions may have changed since sign-in; refresh them so the UI matches.
+        await auth.load().catch(() => {})
       }
       throw error
     }

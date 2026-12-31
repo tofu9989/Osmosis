@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Osmosis.Api.Audit;
 using Osmosis.Api.Auth;
 using Osmosis.Api.Data;
 
@@ -20,6 +21,10 @@ public static class AuthEndpoints
         var group = app.MapGroup("/api/auth");
         group.MapPost("/login", LoginAsync).RequireRateLimiting(LoginRateLimit);
         group.MapGet("/me", MeAsync).RequireAuthorization();
+        group.MapPut("/me", UpdateMeAsync).RequireAuthorization();
+        group.MapPost("/change-password", ChangePasswordAsync)
+            .RequireAuthorization()
+            .RequireRateLimiting(LoginRateLimit);
     }
 
     private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> LoginAsync(
@@ -27,6 +32,7 @@ public static class AuthEndpoints
         AppDbContext db,
         IPasswordHasher<User> hasher,
         TokenService tokens,
+        AuditLog audit,
         TimeProvider clock,
         CancellationToken ct)
     {
@@ -39,6 +45,8 @@ public static class AuthEndpoints
 
         if (user is not { IsActive: true } || result == PasswordVerificationResult.Failed)
         {
+            audit.Add(AuditActions.LoginFailed, user?.Id, email);
+            await db.SaveChangesAsync(ct);
             return TypedResults.Problem(
                 title: "Invalid email or password.", statusCode: StatusCodes.Status401Unauthorized);
         }
@@ -49,16 +57,62 @@ public static class AuthEndpoints
         }
 
         user.LastLoginAt = clock.GetUtcNow().UtcDateTime;
+        audit.Add(AuditActions.Login, user, actor: user);
         await db.SaveChangesAsync(ct);
-
-        var token = tokens.Create(user);
-        return TypedResults.Ok(new LoginResponse(token.Value, token.ExpiresAt, UserResponse.From(user)));
+        return TypedResults.Ok(SignIn(user, tokens));
     }
 
-    private static async Task<Results<Ok<UserResponse>, NotFound>> MeAsync(
-        ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+    private static async Task<Ok<UserResponse>> MeAsync(
+        ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        TypedResults.Ok(UserResponse.From(await CurrentUserAsync(principal, db, ct)));
+
+    private static async Task<Ok<UserResponse>> UpdateMeAsync(
+        UpdateProfileRequest request, ClaimsPrincipal principal, AppDbContext db, AuditLog audit, CancellationToken ct)
     {
-        var user = await db.Users.FindAsync([principal.GetUserId()], ct);
-        return user is null ? TypedResults.NotFound() : TypedResults.Ok(UserResponse.From(user));
+        var user = await CurrentUserAsync(principal, db, ct);
+        var name = request.Name.Trim();
+        if (AuditLog.Describe(("name", user.Name, name)) is { } changes)
+        {
+            user.Name = name;
+            audit.Add(AuditActions.ProfileUpdated, user, changes);
+            await db.SaveChangesAsync(ct);
+        }
+        return TypedResults.Ok(UserResponse.From(user));
+    }
+
+    /// <summary>Ends every other session and returns a fresh token for this one.</summary>
+    private static async Task<Results<Ok<LoginResponse>, ValidationProblem>> ChangePasswordAsync(
+        ChangePasswordRequest request,
+        ClaimsPrincipal principal,
+        AppDbContext db,
+        IPasswordHasher<User> hasher,
+        TokenService tokens,
+        AuditLog audit,
+        CancellationToken ct)
+    {
+        var user = await CurrentUserAsync(principal, db, ct);
+        if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword)
+            == PasswordVerificationResult.Failed)
+        {
+            return Problems.Invalid(nameof(request.CurrentPassword), "Current password is incorrect.");
+        }
+
+        user.PasswordHash = hasher.HashPassword(user, request.NewPassword);
+        user.RevokeTokens();
+        audit.Add(AuditActions.PasswordChanged, user);
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Ok(SignIn(user, tokens));
+    }
+
+    private static Task<User> CurrentUserAsync(ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+    {
+        var id = principal.GetUserId();
+        return db.Users.SingleAsync(u => u.Id == id, ct);
+    }
+
+    private static LoginResponse SignIn(User user, TokenService tokens)
+    {
+        var token = tokens.Create(user);
+        return new LoginResponse(token.Value, token.ExpiresAt, UserResponse.From(user));
     }
 }

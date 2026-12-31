@@ -1,0 +1,64 @@
+using System.Security.Claims;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Osmosis.Api.Auth;
+using Osmosis.Api.Data;
+
+namespace Osmosis.Api.Audit;
+
+public static class AuditActions
+{
+    public const string Login = "auth.login";
+    public const string LoginFailed = "auth.login_failed";
+    public const string ProfileUpdated = "profile.updated";
+    public const string PasswordChanged = "profile.password_changed";
+    public const string UserCreated = "user.created";
+    public const string UserUpdated = "user.updated";
+    public const string UserDeleted = "user.deleted";
+    public const string RoleCreated = "role.created";
+    public const string RoleUpdated = "role.updated";
+    public const string RoleDeleted = "role.deleted";
+}
+
+/// <summary>
+/// Entries join the caller's unit of work, so a change and its audit record are saved together or not at all.
+/// </summary>
+public class AuditLog(AppDbContext db, IHttpContextAccessor http, TimeProvider clock)
+{
+    public void Add(string action, User target, string? details = null, User? actor = null) =>
+        Add(action, target.Id, target.Email, details, actor);
+
+    public void Add(string action, Role target, string? details = null) =>
+        Add(action, target.Id, target.Name, details);
+
+    public void Add(string action, Guid? targetId, string target, string? details = null, User? actor = null)
+    {
+        var context = http.HttpContext;
+        var principal = context?.User;
+        db.AuditEntries.Add(new AuditEntry
+        {
+            At = clock.GetUtcNow().UtcDateTime,
+            Action = action,
+            ActorId = actor?.Id
+                ?? (Guid.TryParse(principal?.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : null),
+            ActorEmail = actor?.Email ?? principal?.FindFirstValue(AppClaims.Email),
+            TargetId = targetId,
+            Target = target,
+            Details = details,
+            IpAddress = context?.Connection.RemoteIpAddress?.ToString(),
+        });
+    }
+
+    /// <summary>Describes the fields that differ, or returns null when nothing changed.</summary>
+    public static string? Describe(params ReadOnlySpan<(string Field, string From, string To)> fields)
+    {
+        var changes = new List<string>();
+        foreach (var (field, from, to) in fields)
+        {
+            if (from != to)
+            {
+                changes.Add($"{field}: {from} → {to}");
+            }
+        }
+        return changes.Count == 0 ? null : string.Join("; ", changes);
+    }
+}

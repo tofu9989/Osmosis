@@ -6,7 +6,7 @@ const api = useApi()
 
 const { data: stats, error } = await useAsyncData(
   'dashboard',
-  async () => (auth.isAdmin ? await api<DashboardStats>('/api/dashboard') : null),
+  async () => (auth.can('dashboard.view') ? await api<DashboardStats>('/api/dashboard') : null),
 )
 
 const cards = computed(() => stats.value
@@ -37,7 +37,7 @@ const cards = computed(() => stats.value
       <section class="card mt-6">
         <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 class="font-semibold">Recently added</h2>
-          <NuxtLink to="/users" class="text-sm font-medium text-indigo-600 hover:underline">Manage users</NuxtLink>
+          <NuxtLink v-if="auth.can('users.view')" to="/users" class="text-sm font-medium text-indigo-600 hover:underline">Manage users</NuxtLink>
         </div>
         <ul class="divide-y divide-slate-100">
           <li v-for="user in stats.recentUsers" :key="user.id" class="flex items-center justify-between gap-4 px-5 py-3">
@@ -55,7 +55,7 @@ const cards = computed(() => stats.value
       <h2 class="font-semibold">Your account</h2>
       <p class="mt-3 text-sm text-slate-600">{{ auth.user.email }}</p>
       <div class="mt-3 flex gap-2">
-        <AppBadge :tone="auth.isAdmin ? 'indigo' : 'slate'">{{ auth.user.role }}</AppBadge>
+        <AppBadge tone="indigo">{{ auth.user.role.name }}</AppBadge>
         <AppBadge tone="green">Active</AppBadge>
       </div>
     </section>

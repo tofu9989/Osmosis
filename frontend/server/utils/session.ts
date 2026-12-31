@@ -1,5 +1,6 @@
+import type { LoginResponse } from '#shared/types/api'
 import type { H3Event } from 'h3'
-import { deleteCookie, getCookie, getRequestIP, setCookie } from 'h3'
+import { createError, deleteCookie, getCookie, getRequestIP, readBody, setCookie, setResponseStatus } from 'h3'
 
 const COOKIE = 'osmosis_token'
 const cookieOptions = {
@@ -25,4 +26,27 @@ export function apiHeaders(event: H3Event): Record<string, string> {
     'authorization': token ? `Bearer ${token}` : '',
     'x-forwarded-for': getRequestIP(event) ?? '',
   }
+}
+
+/**
+ * Posts the request body to an API endpoint that issues a token. The token stays in an HttpOnly cookie;
+ * page scripts only ever see the user.
+ */
+export async function requestSession(event: H3Event, path: string) {
+  const response = await fetch(`${useRuntimeConfig(event).apiBase}${path}`, {
+    method: 'POST',
+    headers: { ...apiHeaders(event), 'content-type': 'application/json' },
+    body: JSON.stringify((await readBody(event)) ?? {}),
+  }).catch(() => {
+    throw createError({ statusCode: 502, statusMessage: 'API unavailable' })
+  })
+
+  if (!response.ok) {
+    setResponseStatus(event, response.status)
+    return response.json().catch(() => ({}))
+  }
+
+  const { accessToken, expiresAt, user } = (await response.json()) as LoginResponse
+  startSession(event, accessToken, expiresAt)
+  return user
 }

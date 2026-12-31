@@ -1,6 +1,6 @@
 declare module '#app' {
   interface PageMeta {
-    adminOnly?: boolean
+    permission?: Permission
   }
 }
 

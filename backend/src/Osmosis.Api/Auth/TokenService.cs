@@ -9,7 +9,8 @@ namespace Osmosis.Api.Auth;
 public static class AppClaims
 {
     public const string Name = "name";
-    public const string Role = "role";
+    public const string Email = "email";
+    public const string Permission = "permission";
     public const string Stamp = "stamp";
 }
 
@@ -34,7 +35,6 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider clock)
             [
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(AppClaims.Name, user.Name),
-                new Claim(AppClaims.Role, user.Role.ToString()),
                 new Claim(AppClaims.Stamp, user.SecurityStamp),
             ]),
             SigningCredentials = new SigningCredentials(jwt.CreateSigningKey(), SecurityAlgorithms.HmacSha256),

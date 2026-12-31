@@ -22,7 +22,7 @@ public sealed class AuthTests : IDisposable
         var me = await client.GetFromJsonAsync<UserResponse>("/api/auth/me", ApiFactory.Json);
 
         Assert.Equal(ApiFactory.AdminEmail, me!.Email);
-        Assert.Equal(UserRole.Admin, me.Role);
+        Assert.Equal(Permissions.All, me.Role.Permissions);
         Assert.NotNull(me.LastLoginAt);
     }
 
@@ -55,7 +55,7 @@ public sealed class AuthTests : IDisposable
         var tokens = new TokenService(
             Options.Create(new JwtOptions { Issuer = "osmosis-api", Audience = "osmosis-web", Key = key }),
             new ShiftedClock(TimeSpan.FromMinutes(issuedMinutesAgo)));
-        var token = tokens.Create(new User { Id = me!.Id, Email = me.Email, Name = me.Name, Role = UserRole.Admin });
+        var token = tokens.Create(new User { Id = me!.Id, Email = me.Email, Name = me.Name });
 
         var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.Value);

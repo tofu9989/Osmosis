@@ -41,7 +41,7 @@ public static class DbInitializer
         {
             Email = email,
             Name = "Administrator",
-            Role = UserRole.Admin,
+            RoleId = Role.AdminId,
             CreatedAt = services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime,
         };
         admin.PasswordHash = services.GetRequiredService<IPasswordHasher<User>>().HashPassword(admin, password);

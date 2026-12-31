@@ -13,7 +13,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
       query: to.fullPath === '/' ? {} : { redirect: to.fullPath },
     })
   }
-  if (to.meta.adminOnly && !auth.isAdmin) {
+  if (to.meta.permission && !auth.can(to.meta.permission)) {
     return navigateTo('/')
   }
 })

@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
-using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Osmosis.Api.Audit;
 using Osmosis.Api.Auth;
 using Osmosis.Api.Data;
 using Osmosis.Api.Endpoints;
@@ -21,14 +21,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddJwtAuth();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AuditLog>();
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.ConfigureHttpJsonOptions(options =>
-{
-    options.SerializerOptions.RespectRequiredConstructorParameters = true;
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
-});
+    options.SerializerOptions.RespectRequiredConstructorParameters = true);
 
 // Only loopback proxies are trusted by default; add KnownProxies when Nuxt runs on another host.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -58,6 +57,8 @@ app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapRoleEndpoints();
+app.MapAuditEndpoints();
 
 await DbInitializer.InitializeAsync(app.Services);
 await app.RunAsync();
