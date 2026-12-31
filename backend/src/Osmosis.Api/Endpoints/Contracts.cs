@@ -37,6 +37,10 @@ public record UpdateUserRequest(
     bool IsActive,
     [StringLength(128, MinimumLength = 8)] string? Password = null);
 
+public record ImportResponse(int Imported);
+
+public record ImportError(long Line, string Message);
+
 public record UserRoleResponse(Guid Id, string Name, IReadOnlyList<string> Permissions);
 
 public record UserResponse(

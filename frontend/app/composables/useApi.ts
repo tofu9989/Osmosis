@@ -2,6 +2,7 @@ type ApiOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   query?: Record<string, unknown>
   body?: object
+  headers?: Record<string, string>
 }
 
 /** Calls the API with the session cookie (also during SSR) and returns to login once the session ends. */

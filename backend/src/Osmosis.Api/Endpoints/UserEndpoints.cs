@@ -33,7 +33,20 @@ public static class UserEndpoints
         [Range(1, 1_000_000)] int page = 1,
         [Range(1, 100)] int pageSize = 10)
     {
-        var query = db.Users.AsNoTracking();
+        var query = db.Users.AsNoTracking().Filter(search, roleId, isActive);
+        var total = await query.CountAsync(ct);
+        var users = await query
+            .OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return TypedResults.Ok(new PagedResponse<UserResponse>(
+            [.. users.Select(UserResponse.From)], total, page, pageSize));
+    }
+
+    internal static IQueryable<User> Filter(this IQueryable<User> query, string? search, Guid? roleId, bool? isActive)
+    {
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLowerInvariant();
@@ -47,16 +60,7 @@ public static class UserEndpoints
         {
             query = query.Where(u => u.IsActive == isActive);
         }
-
-        var total = await query.CountAsync(ct);
-        var users = await query
-            .OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync(ct);
-
-        return TypedResults.Ok(new PagedResponse<UserResponse>(
-            [.. users.Select(UserResponse.From)], total, page, pageSize));
+        return query;
     }
 
     private static async Task<Results<Ok<UserResponse>, NotFound>> GetAsync(
@@ -87,7 +91,7 @@ public static class UserEndpoints
         }
         if (request.Password is null && !links.CanSend)
         {
-            return EmailNotConfigured();
+            return Problems.EmailNotConfigured();
         }
 
         var user = new User
@@ -139,7 +143,7 @@ public static class UserEndpoints
         }
         if (!links.CanSend)
         {
-            return EmailNotConfigured();
+            return Problems.EmailNotConfigured();
         }
 
         var invite = await links.PrepareInviteAsync(user, ct);
@@ -247,9 +251,6 @@ public static class UserEndpoints
         }
         return TypedResults.NoContent();
     }
-
-    private static ProblemHttpResult EmailNotConfigured() =>
-        Problems.Conflict("Email is not set up on the server, so invites cannot be sent.");
 
     private static ProblemHttpResult EmailTaken() => Problems.Conflict("Email is already in use.");
 

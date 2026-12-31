@@ -13,6 +13,7 @@ const canEdit = (user: User) => auth.can('users.manage') && auth.holdsAll(user.r
 
 const editing = ref<User | null>(null)
 const formOpen = ref(false)
+const importOpen = ref(false)
 const deleting = ref<User | null>(null)
 
 function openForm(user: User | null) {
@@ -45,7 +46,13 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
         <h1 class="text-2xl font-semibold">{{ $t('Users') }}</h1>
         <p class="mt-1 text-sm text-slate-500">{{ $t('{count} found', { count: users.total }) }}</p>
       </div>
-      <button v-if="auth.can('users.manage')" type="button" class="btn btn-primary" @click="openForm(null)">{{ $t('New user') }}</button>
+      <div class="flex flex-wrap gap-2">
+        <a :href="users.exportUrl" download class="btn btn-secondary">{{ $t('Export CSV') }}</a>
+        <template v-if="auth.can('users.manage')">
+          <button type="button" class="btn btn-secondary" @click="importOpen = true">{{ $t('Import CSV') }}</button>
+          <button type="button" class="btn btn-primary" @click="openForm(null)">{{ $t('New user') }}</button>
+        </template>
+      </div>
     </div>
 
     <div class="mt-6 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
@@ -133,6 +140,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
     <AppPagination :page="users.page" :page-count="users.pageCount" :disabled="users.loading" @change="users.fetchUsers" />
 
     <UserFormDialog v-if="formOpen" :user="editing" @close="formOpen = false" />
+    <UserImportDialog v-if="importOpen" @close="importOpen = false" />
     <ConfirmDeleteDialog
       v-if="deleting"
       title="Delete user"

@@ -13,6 +13,16 @@ export const useUsersStore = defineStore('users', () => {
   const error = ref('')
   const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 
+  const filters = computed(() => ({
+    search: search.value.trim() || undefined,
+    roleId: roleId.value || undefined,
+    isActive: status.value ? status.value === 'active' : undefined,
+  }))
+  const exportUrl = computed(() => {
+    const query = Object.entries(filters.value).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)])
+    return `/api/users/export?${new URLSearchParams(query)}`
+  })
+
   let latestRequest = 0
 
   async function fetchUsers(targetPage = page.value) {
@@ -21,13 +31,7 @@ export const useUsersStore = defineStore('users', () => {
     error.value = ''
     try {
       const result = await api<Paged<User>>('/api/users', {
-        query: {
-          page: targetPage,
-          pageSize: pageSize.value,
-          search: search.value.trim() || undefined,
-          roleId: roleId.value || undefined,
-          isActive: status.value ? status.value === 'active' : undefined,
-        },
+        query: { page: targetPage, pageSize: pageSize.value, ...filters.value },
       })
       // A slower response to an older search must not overwrite newer results.
       if (requestId !== latestRequest) {
@@ -70,8 +74,18 @@ export const useUsersStore = defineStore('users', () => {
 
   const inviteUser = (id: string) => api(`/api/users/${id}/invite`, { method: 'POST' })
 
+  async function importUsers(file: File) {
+    const result = await api<{ imported: number }>('/api/users/import', {
+      method: 'POST',
+      body: file,
+      headers: { 'content-type': 'text/csv' },
+    })
+    await fetchUsers(1)
+    return result
+  }
+
   return {
     items, total, page, pageSize, pageCount, search, roleId, status, loading, error,
-    fetchUsers, createUser, updateUser, deleteUser, inviteUser,
+    fetchUsers, createUser, updateUser, deleteUser, inviteUser, importUsers, exportUrl,
   }
 })

@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import UserFormDialog from '~/components/UserFormDialog.vue'
+import UserImportDialog from '~/components/UserImportDialog.vue'
 import { adminUser, httpError, makeUser, resetStores } from './fixtures'
 
 const { request, navigateTo } = vi.hoisted(() => ({ request: vi.fn(), navigateTo: vi.fn() }))
@@ -102,5 +103,29 @@ describe('UserFormDialog', () => {
 
     expect(dialog.get('#user-role').attributes('disabled')).toBeDefined()
     expect(dialog.get('input[type=checkbox]').attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('UserImportDialog', () => {
+  it('uploads the chosen file and lists the rows that were rejected', async () => {
+    request.mockRejectedValue(httpError(400, {
+      title: 'Nothing was imported.',
+      rows: [{ line: 3, message: 'Role does not exist.' }],
+    }))
+    const dialog = await mountSuspended(UserImportDialog)
+    const file = new File(['email,name,role'], 'users.csv')
+    const input = dialog.get('input[type=file]')
+    Object.defineProperty(input.element, 'files', { value: [file] })
+
+    await input.trigger('change')
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(request).toHaveBeenCalledWith('/api/users/import', {
+      method: 'POST',
+      body: file,
+      headers: { 'content-type': 'text/csv' },
+    })
+    expect(dialog.text()).toContain('Line 3: Role does not exist.')
   })
 })

@@ -117,6 +117,28 @@ export default {
   'Manage roles': 'จัดการบทบาท',
   'View audit log': 'ดูบันทึกการใช้งาน',
 
+  // CSV
+  'Export CSV': 'ส่งออก CSV',
+  'Import CSV': 'นำเข้า CSV',
+  'Import users': 'นำเข้าผู้ใช้',
+  'Import': 'นำเข้า',
+  'Importing…': 'กำลังนำเข้า…',
+  'Close': 'ปิด',
+  'CSV file': 'ไฟล์ CSV',
+  'Example (up to 500 users):': 'ตัวอย่าง (ไม่เกิน 500 คน):',
+  'Each person is emailed a link to choose their password.': 'ระบบจะส่งลิงก์ตั้งรหัสผ่านให้แต่ละคนทางอีเมล',
+  'The file must be smaller than 1 MB.': 'ไฟล์ต้องมีขนาดไม่เกิน 1 MB',
+  '{count} users were created and invited by email.': 'สร้างผู้ใช้และส่งคำเชิญแล้ว {count} คน',
+  'Line {line}': 'บรรทัดที่ {line}',
+  'Save the file as CSV UTF-8 and try again.': 'บันทึกไฟล์เป็น CSV UTF-8 แล้วลองอีกครั้ง',
+  'This is not a valid CSV file.': 'ไฟล์นี้ไม่ใช่ CSV ที่ถูกต้อง',
+  'The first line must contain the columns email, name and role.': 'บรรทัดแรกต้องมีคอลัมน์ email, name และ role',
+  'The file must contain between 1 and 500 users.': 'ไฟล์ต้องมีผู้ใช้ 1 ถึง 500 คน',
+  'Nothing was imported. Fix these rows and try again.': 'ยังไม่ได้นำเข้ารายการใด แก้ไขบรรทัดเหล่านี้แล้วลองอีกครั้ง',
+  'Email address is not valid.': 'อีเมลไม่ถูกต้อง',
+  'Name must be between 1 and 100 characters.': 'ชื่อต้องมีความยาว 1 ถึง 100 ตัวอักษร',
+  'Role does not exist.': 'ไม่พบบทบาทนี้',
+
   // Email links
   'Forgot password': 'ลืมรหัสผ่าน',
   'Forgot password?': 'ลืมรหัสผ่าน?',

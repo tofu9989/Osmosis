@@ -69,6 +69,7 @@ app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapUserCsvEndpoints();
 app.MapDashboardEndpoints();
 app.MapRoleEndpoints();
 app.MapAuditEndpoints();

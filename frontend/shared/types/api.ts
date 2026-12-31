@@ -60,6 +60,11 @@ export interface DashboardStats {
   daily: { date: string, newUsers: number, signIns: number }[]
 }
 
+export interface ImportRowError {
+  line: number
+  message: string
+}
+
 export interface UserInput {
   email: string
   name: string
