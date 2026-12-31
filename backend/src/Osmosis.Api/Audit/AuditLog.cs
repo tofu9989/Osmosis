@@ -29,6 +29,9 @@ public static class AuditActions
     public const string ApprovalApproved = "approval.approved";
     public const string ApprovalRejected = "approval.rejected";
     public const string ApprovalCancelled = "approval.cancelled";
+    public const string ProductCreated = "product.created";
+    public const string ProductUpdated = "product.updated";
+    public const string ProductDeleted = "product.deleted";
     public const string DepartmentCreated = "department.created";
     public const string DepartmentUpdated = "department.updated";
     public const string DepartmentDeleted = "department.deleted";

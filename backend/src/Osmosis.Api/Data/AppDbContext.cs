@@ -23,6 +23,8 @@ public class AppDbContext : DbContext
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<ApprovalRequest> Approvals => Set<ApprovalRequest>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
@@ -93,6 +95,22 @@ public class AppDbContext : DbContext
             approval.Property(a => a.Reason).HasMaxLength(1000);
             approval.Property(a => a.DecisionNote).HasMaxLength(1000);
             approval.HasOne(a => a.Requester).WithMany().OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<Product>(product =>
+        {
+            product.HasIndex(p => p.Sku).IsUnique();
+            product.Property(p => p.Sku).HasMaxLength(50).UseCollation(CaseInsensitive);
+            product.Property(p => p.Name).HasMaxLength(200);
+            product.Property(p => p.Unit).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<StockMovement>(movement =>
+        {
+            movement.HasIndex(m => new { m.ProductId, m.At });
+            movement.Property(m => m.Note).HasMaxLength(500);
+            movement.Property(m => m.UserName).HasMaxLength(100);
+            movement.HasOne<Product>().WithMany().HasForeignKey(m => m.ProductId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<AuditEntry>(entry =>

@@ -1,4 +1,4 @@
-export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'departments.manage' | 'tasks.manage' | 'approvals.manage' | 'audit.view'
+export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'departments.manage' | 'tasks.manage' | 'approvals.manage' | 'inventory.view' | 'inventory.manage' | 'audit.view'
 
 export interface UserRole {
   id: string
@@ -74,6 +74,26 @@ export interface Approval {
 export interface ApprovalSummary {
   canReview: boolean
   pending: number
+}
+
+export interface Product {
+  id: string
+  sku: string
+  name: string
+  unit: string
+  quantity: number
+  minimumQuantity: number
+  isLow: boolean
+}
+
+export interface StockMovement {
+  id: string
+  /** Positive when stock came in, negative when it went out. */
+  change: number
+  balanceAfter: number
+  note: string | null
+  at: string
+  userName: string
 }
 
 export interface AuditEntry {

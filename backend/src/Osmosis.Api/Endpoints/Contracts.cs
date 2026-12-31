@@ -146,6 +146,21 @@ public record ApprovalResponse(
 /// <param name="CanReview">Whether the caller decides requests at all, as a department head or by permission.</param>
 public record ApprovalSummaryResponse(bool CanReview, int Pending);
 
+public record ProductRequest(
+    [Required, StringLength(50)] string Sku,
+    [Required, StringLength(200)] string Name,
+    [Required, StringLength(20)] string Unit,
+    [Range(0, InventoryEndpoints.MaxQuantity)] int MinimumQuantity = 0);
+
+public record ProductResponse(Guid Id, string Sku, string Name, string Unit, int Quantity, int MinimumQuantity, bool IsLow);
+
+/// <param name="Change">Positive to receive stock, negative to issue it.</param>
+public record StockMovementRequest(
+    [Range(-InventoryEndpoints.MaxQuantity, InventoryEndpoints.MaxQuantity)] int Change,
+    [StringLength(500)] string? Note = null);
+
+public record StockMovementResponse(Guid Id, int Change, int BalanceAfter, string? Note, DateTime At, string UserName);
+
 public record PagedResponse<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 
 public record DashboardResponse(

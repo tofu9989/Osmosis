@@ -82,6 +82,7 @@ app.MapRoleEndpoints();
 app.MapDepartmentEndpoints();
 app.MapTaskEndpoints();
 app.MapApprovalEndpoints();
+app.MapInventoryEndpoints();
 app.MapAuditEndpoints();
 
 await DbInitializer.InitializeAsync(app.Services);

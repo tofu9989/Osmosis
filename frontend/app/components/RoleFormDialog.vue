@@ -16,14 +16,22 @@ const dialog = useTemplateRef('dialog')
 
 onMounted(() => dialog.value?.showModal())
 
-// Managing users is useless without seeing them; the API enforces the same rule.
+// Managing something is useless without seeing it; the API enforces the same rule.
+const impliedBy: Partial<Record<Permission, Permission>> = {
+  'users.view': 'users.manage',
+  'inventory.view': 'inventory.manage',
+}
+const isImplied = (permission: Permission) => {
+  const source = impliedBy[permission]
+  return !!source && selected.value.includes(source)
+}
 watch(selected, (permissions) => {
-  if (permissions.includes('users.manage') && !permissions.includes('users.view')) {
-    selected.value = [...permissions, 'users.view']
+  const missing = (Object.keys(impliedBy) as Permission[]).filter(p => isImplied(p) && !permissions.includes(p))
+  if (missing.length) {
+    selected.value = [...permissions, ...missing]
   }
 })
-const isLocked = (permission: Permission) =>
-  !auth.can(permission) || (permission === 'users.view' && selected.value.includes('users.manage'))
+const isLocked = (permission: Permission) => !auth.can(permission) || isImplied(permission)
 
 async function submit() {
   saving.value = true
