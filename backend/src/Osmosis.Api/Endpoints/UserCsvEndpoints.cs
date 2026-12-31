@@ -35,9 +35,10 @@ public static class UserCsvEndpoints
         CancellationToken ct,
         string? search = null,
         Guid? roleId = null,
+        Guid? departmentId = null,
         bool? isActive = null)
     {
-        var users = await db.Users.AsNoTracking().Filter(search, roleId, isActive)
+        var users = await db.Users.AsNoTracking().Filter(search, roleId, departmentId, isActive)
             .OrderBy(u => u.Email).ToListAsync(ct);
 
         using var buffer = new MemoryStream();
@@ -49,13 +50,14 @@ public static class UserCsvEndpoints
             Injection = CsvInjection.Escape,
         }, leaveOpen: true))
         {
-            csv.WriteRecord("email", "name", "role", "status", "created_at", "last_login_at");
+            csv.WriteRecord("email", "name", "role", "department", "status", "created_at", "last_login_at");
             foreach (var user in users)
             {
                 csv.WriteRecord(
                     user.Email,
                     user.Name,
                     user.Role.Name,
+                    user.Department?.Name ?? "",
                     user.IsActive ? "active" : "inactive",
                     user.CreatedAt.ToString("u", CultureInfo.InvariantCulture),
                     user.LastLoginAt?.ToString("u", CultureInfo.InvariantCulture) ?? "");
@@ -102,6 +104,8 @@ public static class UserCsvEndpoints
         }
 
         var roles = (await db.Roles.ToListAsync(ct)).ToDictionary(r => r.Name, StringComparer.OrdinalIgnoreCase);
+        var departments = (await db.Departments.ToListAsync(ct))
+            .ToDictionary(d => d.Name, StringComparer.OrdinalIgnoreCase);
         var emails = rows.Select(r => r.Email).ToHashSet();
         var taken = (await db.Users.Where(u => emails.Contains(u.Email)).Select(u => u.Email).ToListAsync(ct)).ToHashSet();
         var errors = new List<ImportError>();
@@ -109,6 +113,7 @@ public static class UserCsvEndpoints
         foreach (var row in rows)
         {
             var role = roles.GetValueOrDefault(row.Role);
+            var department = departments.GetValueOrDefault(row.Department);
             var error = row switch
             {
                 { Email.Length: 0 or > 254 } => "Email address is not valid.",
@@ -116,6 +121,7 @@ public static class UserCsvEndpoints
                 { Name.Length: 0 or > 100 } => "Name must be between 1 and 100 characters.",
                 _ when role is null => "Role does not exist.",
                 _ when !principal.HoldsAll(role.EffectivePermissions) => "This requires permissions you do not have.",
+                _ when department is null && row.Department.Length > 0 => "Department does not exist.",
                 _ when !taken.Add(row.Email) => "Email is already in use.",
                 _ => null,
             };
@@ -130,6 +136,7 @@ public static class UserCsvEndpoints
                 Email = row.Email,
                 Name = row.Name,
                 Role = role!,
+                Department = department,
                 CreatedAt = clock.GetUtcNow().UtcDateTime,
             };
             db.Users.Add(user);
@@ -170,6 +177,7 @@ public static class UserCsvEndpoints
             return null;
         }
 
+        var department = headers.IndexOf("department");
         var rows = new List<ImportRow>();
         while (rows.Count <= MaxRows && await csv.ReadAsync(ct))
         {
@@ -177,7 +185,8 @@ public static class UserCsvEndpoints
                 csv.LineNumber,
                 User.NormalizeEmail(csv[email].ToString()),
                 csv[name].ToString().Trim(),
-                csv[role].ToString().Trim()));
+                csv[role].ToString().Trim(),
+                department < 0 ? "" : csv[department].ToString().Trim()));
         }
         return rows;
     }
@@ -185,5 +194,5 @@ public static class UserCsvEndpoints
     private static ProblemHttpResult InvalidFile(string title) =>
         TypedResults.Problem(title: title, statusCode: StatusCodes.Status400BadRequest);
 
-    private record ImportRow(long Line, string Email, string Name, string Role);
+    private record ImportRow(long Line, string Email, string Name, string Role, string Department);
 }

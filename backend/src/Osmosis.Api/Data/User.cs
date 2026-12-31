@@ -8,6 +8,8 @@ public class User
     public string PasswordHash { get; set; } = "";
     public Guid RoleId { get; set; }
     public Role Role { get; set; } = null!;
+    public Guid? DepartmentId { get; set; }
+    public Department? Department { get; set; }
     public bool IsActive { get; set; } = true;
 
     /// <summary>Embedded in issued tokens; rotating it revokes every token the user holds.</summary>

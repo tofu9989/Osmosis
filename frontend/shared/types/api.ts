@@ -1,4 +1,4 @@
-export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'audit.view'
+export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'departments.manage' | 'audit.view'
 
 export interface UserRole {
   id: string
@@ -16,6 +16,25 @@ export interface RoleInput {
   permissions: Permission[]
 }
 
+export interface Department {
+  id: string
+  name: string
+  headId: string | null
+  headName: string | null
+  memberCount: number
+}
+
+export interface DepartmentInput {
+  name: string
+  headId: string | null
+}
+
+export interface Person {
+  id: string
+  name: string
+  email: string
+}
+
 export interface AuditEntry {
   id: number
   at: string
@@ -31,6 +50,7 @@ export interface User {
   email: string
   name: string
   role: UserRole
+  department: { id: string, name: string } | null
   isActive: boolean
   /** False until an invited user has chosen a password. */
   hasPassword: boolean
@@ -70,6 +90,7 @@ export interface UserInput {
   email: string
   name: string
   roleId: string
+  departmentId: string | null
   isActive: boolean
   /** Omit when creating to email an invite, or when updating to keep the current password. */
   password?: string

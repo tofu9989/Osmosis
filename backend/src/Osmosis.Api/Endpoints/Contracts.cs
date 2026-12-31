@@ -38,7 +38,8 @@ public record CreateUserRequest(
     [Required, StringLength(100)] string Name,
     [StringLength(128, MinimumLength = 8)] string? Password,
     Guid RoleId,
-    bool IsActive = true);
+    bool IsActive = true,
+    Guid? DepartmentId = null);
 
 /// <param name="Password">Leave null to keep the current password.</param>
 public record UpdateUserRequest(
@@ -46,7 +47,8 @@ public record UpdateUserRequest(
     [Required, StringLength(100)] string Name,
     Guid RoleId,
     bool IsActive,
-    [StringLength(128, MinimumLength = 8)] string? Password = null);
+    [StringLength(128, MinimumLength = 8)] string? Password = null,
+    Guid? DepartmentId = null);
 
 public record ImportResponse(int Imported);
 
@@ -54,11 +56,14 @@ public record ImportError(long Line, string Message);
 
 public record UserRoleResponse(Guid Id, string Name, IReadOnlyList<string> Permissions);
 
+public record UserDepartmentResponse(Guid Id, string Name);
+
 public record UserResponse(
     Guid Id,
     string Email,
     string Name,
     UserRoleResponse Role,
+    UserDepartmentResponse? Department,
     bool IsActive,
     bool HasPassword,
     bool TwoFactorEnabled,
@@ -70,6 +75,7 @@ public record UserResponse(
         user.Email,
         user.Name,
         new UserRoleResponse(user.Role.Id, user.Role.Name, user.Role.EffectivePermissions),
+        user.Department is null ? null : new UserDepartmentResponse(user.Department.Id, user.Department.Name),
         user.IsActive,
         user.PasswordHash.Length > 0,
         user.TotpEnabled,
@@ -87,6 +93,12 @@ public record RoleResponse(
     public static RoleResponse From(Role role, int userCount) =>
         new(role.Id, role.Name, role.IsSystem, role.EffectivePermissions, userCount);
 }
+
+public record DepartmentRequest([Required, StringLength(100)] string Name, Guid? HeadId = null);
+
+public record DepartmentResponse(Guid Id, string Name, Guid? HeadId, string? HeadName, int MemberCount);
+
+public record PersonResponse(Guid Id, string Name, string Email);
 
 public record PagedResponse<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 

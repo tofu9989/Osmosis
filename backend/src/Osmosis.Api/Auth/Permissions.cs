@@ -6,10 +6,11 @@ public static class Permissions
     public const string UsersView = "users.view";
     public const string UsersManage = "users.manage";
     public const string RolesManage = "roles.manage";
+    public const string DepartmentsManage = "departments.manage";
     public const string AuditView = "audit.view";
 
     public static readonly IReadOnlyList<string> All =
-        [DashboardView, UsersView, UsersManage, RolesManage, AuditView];
+        [DashboardView, UsersView, UsersManage, RolesManage, DepartmentsManage, AuditView];
 
     /// <summary>Deduplicates, orders and adds implied permissions: managing users requires viewing them.</summary>
     public static List<string> Normalize(IEnumerable<string> permissions)

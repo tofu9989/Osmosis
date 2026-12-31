@@ -74,6 +74,7 @@ app.MapUserEndpoints();
 app.MapUserCsvEndpoints();
 app.MapDashboardEndpoints();
 app.MapRoleEndpoints();
+app.MapDepartmentEndpoints();
 app.MapAuditEndpoints();
 
 await DbInitializer.InitializeAsync(app.Services);

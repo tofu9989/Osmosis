@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Department> Departments => Set<Department>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
@@ -50,6 +51,8 @@ public class AppDbContext : DbContext
             user.Property(u => u.SecurityStamp).HasMaxLength(32);
             user.HasOne(u => u.Role).WithMany().OnDelete(DeleteBehavior.Restrict);
             user.Navigation(u => u.Role).AutoInclude();
+            user.HasOne(u => u.Department).WithMany().OnDelete(DeleteBehavior.SetNull);
+            user.Navigation(u => u.Department).AutoInclude();
         });
 
         modelBuilder.Entity<Role>(role =>
@@ -59,6 +62,13 @@ public class AppDbContext : DbContext
             role.HasData(
                 new Role { Id = Role.AdminId, Name = "Admin", IsSystem = true },
                 new Role { Id = Role.UserId, Name = "User" });
+        });
+
+        modelBuilder.Entity<Department>(department =>
+        {
+            department.HasIndex(d => d.Name).IsUnique();
+            department.Property(d => d.Name).HasMaxLength(100).UseCollation(CaseInsensitive);
+            department.HasOne(d => d.Head).WithMany().OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AuditEntry>(entry =>

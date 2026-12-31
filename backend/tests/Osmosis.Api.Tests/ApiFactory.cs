@@ -77,6 +77,16 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
         return (await response.Content.ReadFromJsonAsync<UserResponse>(Json))!;
     }
 
+    /// <summary>Creates a user whose role grants exactly these permissions, and signs them in.</summary>
+    public async Task<(HttpClient Client, UserResponse User)> SignInWithAsync(
+        HttpClient admin, string email, params string[] permissions)
+    {
+        var role = await (await admin.PostAsJsonAsync("/api/roles", new RoleRequest($"Role of {email}", permissions)))
+            .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RoleResponse>(Json);
+        var user = await CreateUserAsync(admin, email, email, role!.Id);
+        return (await ClientForAsync(email), user);
+    }
+
     private sealed class FakeEmailSender : IEmailSender
     {
         public Channel<MimeMessage> Sent { get; } = Channel.CreateUnbounded<MimeMessage>();

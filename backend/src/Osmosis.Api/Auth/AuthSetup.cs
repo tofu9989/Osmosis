@@ -13,6 +13,9 @@ public static class AuthSetup
     /// <summary>Role names are needed both to manage roles and to filter or edit users.</summary>
     public const string RolesReadPolicy = "roles.read";
 
+    /// <summary>Names and emails of active users, for forms that choose a person.</summary>
+    public const string PeopleReadPolicy = "people.read";
+
     public static IServiceCollection AddJwtAuth(this IServiceCollection services)
     {
         services.AddOptions<JwtOptions>()
@@ -45,6 +48,8 @@ public static class AuthSetup
         }
         authorization.AddPolicy(RolesReadPolicy, policy =>
             policy.RequireClaim(AppClaims.Permission, Permissions.UsersView, Permissions.RolesManage));
+        authorization.AddPolicy(PeopleReadPolicy, policy =>
+            policy.RequireClaim(AppClaims.Permission, Permissions.UsersView, Permissions.DepartmentsManage));
         return services;
     }
 

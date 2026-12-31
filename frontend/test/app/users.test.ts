@@ -28,7 +28,7 @@ describe('users store', () => {
     await users.fetchUsers()
 
     expect(request).toHaveBeenCalledWith('/api/users', {
-      query: { page: 1, pageSize: 10, search: 'jane', roleId: undefined, isActive: false },
+      query: { page: 1, pageSize: 10, search: 'jane', roleId: undefined, departmentId: undefined, isActive: false },
     })
     expect(users.items).toHaveLength(1)
   })
@@ -82,7 +82,7 @@ describe('UserFormDialog', () => {
 
     expect(request).toHaveBeenCalledWith('/api/users/u1', {
       method: 'PUT',
-      body: { name: 'Janet', email: 'jane@test.local', roleId: 'r-user', isActive: true, password: undefined },
+      body: { name: 'Janet', email: 'jane@test.local', roleId: 'r-user', departmentId: null, isActive: true, password: undefined },
     })
     expect(dialog.emitted('close')).toHaveLength(1)
   })

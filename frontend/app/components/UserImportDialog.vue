@@ -50,8 +50,8 @@ onMounted(() => dialog.value?.showModal())
       </div>
       <div class="text-xs text-slate-500">
         <p>{{ $t('Example (up to 500 users):') }}</p>
-        <pre class="mt-1 overflow-x-auto rounded-lg bg-slate-100 p-3">email,name,role
-jane@example.com,Jane Doe,User</pre>
+        <pre class="mt-1 overflow-x-auto rounded-lg bg-slate-100 p-3">email,name,role,department
+jane@example.com,Jane Doe,User,Sales</pre>
       </div>
 
       <div v-if="form.error" role="alert" class="alert">

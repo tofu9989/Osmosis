@@ -84,6 +84,31 @@ namespace Osmosis.Api.Data.Migrations
                     b.ToTable("AuditEntries");
                 });
 
+            modelBuilder.Entity("Osmosis.Api.Data.Department", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("HeadId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HeadId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Departments");
+                });
+
             modelBuilder.Entity("Osmosis.Api.Data.RecoveryCode", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -150,6 +175,9 @@ namespace Osmosis.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)
@@ -195,6 +223,8 @@ namespace Osmosis.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("Email")
                         .IsUnique();
 
@@ -214,6 +244,16 @@ namespace Osmosis.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Osmosis.Api.Data.Department", b =>
+                {
+                    b.HasOne("Osmosis.Api.Data.User", "Head")
+                        .WithMany()
+                        .HasForeignKey("HeadId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Head");
+                });
+
             modelBuilder.Entity("Osmosis.Api.Data.RecoveryCode", b =>
                 {
                     b.HasOne("Osmosis.Api.Data.User", null)
@@ -225,11 +265,18 @@ namespace Osmosis.Api.Data.Migrations
 
             modelBuilder.Entity("Osmosis.Api.Data.User", b =>
                 {
+                    b.HasOne("Osmosis.Api.Data.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Osmosis.Api.Data.Role", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Department");
 
                     b.Navigation("Role");
                 });

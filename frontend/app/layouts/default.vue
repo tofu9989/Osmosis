@@ -5,6 +5,7 @@ const links = computed(() => [
   { to: '/', label: 'Dashboard', visible: true },
   { to: '/users', label: 'Users', visible: auth.can('users.view') },
   { to: '/roles', label: 'Roles', visible: auth.can('roles.manage') },
+  { to: '/departments', label: 'Departments', visible: auth.can('departments.manage') },
   { to: '/audit', label: 'Audit log', visible: auth.can('audit.view') },
 ].filter(link => link.visible))
 

@@ -19,11 +19,13 @@ public sealed class UserCsvTests : IAsyncLifetime
     [Fact]
     public async Task Import_CreatesAndInvitesEveryUser()
     {
-        var response = await ImportAsync(admin, "\uFEFFEmail,Name,Role\nA@test.local,สมชาย,user\nb@test.local,\"B, Jr\",User\n");
+        await admin.PostAsJsonAsync("/api/departments", new DepartmentRequest("Sales"));
+
+        var response = await ImportAsync(admin, "\uFEFFEmail,Name,Role,Department\nA@test.local,สมชาย,user,sales\nb@test.local,\"B, Jr\",User,\n");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var users = await UsersAsync();
-        Assert.Contains(users, u => u is { Email: "a@test.local", Name: "สมชาย", HasPassword: false });
+        Assert.Contains(users, u => u is { Email: "a@test.local", Name: "สมชาย", HasPassword: false, Department.Name: "Sales" });
         Assert.Contains(users, u => u.Name == "B, Jr");
         var invite = await api.Emails.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal("a@test.local", invite.To.Mailboxes.Single().Address);
@@ -78,7 +80,7 @@ public sealed class UserCsvTests : IAsyncLifetime
 
         var csv = Encoding.UTF8.GetString(await admin.GetByteArrayAsync($"/api/users/export?roleId={Role.UserId}"));
 
-        Assert.StartsWith("\uFEFFemail,name,role,status", csv);
+        Assert.StartsWith("\uFEFFemail,name,role,department,status", csv);
         Assert.Contains("'=1+1", csv);
         Assert.DoesNotContain(ApiFactory.AdminEmail, csv);
     }

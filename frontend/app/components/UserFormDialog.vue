@@ -8,11 +8,13 @@ const emit = defineEmits<{ close: [] }>()
 const auth = useAuthStore()
 const users = useUsersStore()
 const roles = useRolesStore()
+const departments = useDepartmentsStore()
 
 const form = reactive({
   name: props.user?.name ?? '',
   email: props.user?.email ?? '',
   roleId: props.user?.role.id ?? '',
+  departmentId: props.user?.department?.id ?? '',
   isActive: props.user?.isActive ?? true,
   password: '',
 })
@@ -27,7 +29,7 @@ onMounted(() => dialog.value?.showModal())
 async function submit() {
   saving.value = true
   error.value = null
-  const input: UserInput = { ...form, password: form.password || undefined }
+  const input: UserInput = { ...form, departmentId: form.departmentId || null, password: form.password || undefined }
   try {
     if (props.user) {
       await users.updateUser(props.user.id, input)
@@ -86,6 +88,14 @@ async function submit() {
           <option v-for="role in roleOptions" :key="role.id" :value="role.id">{{ role.name }}</option>
         </select>
         <p v-if="error?.fields.roleId" class="mt-1 text-sm text-red-600">{{ $t(error.fields.roleId) }}</p>
+      </div>
+      <div>
+        <label for="user-department" class="label">{{ $t('Department') }}</label>
+        <select id="user-department" v-model="form.departmentId" class="field">
+          <option value="">{{ $t('No department') }}</option>
+          <option v-for="department in departments.items" :key="department.id" :value="department.id">{{ department.name }}</option>
+        </select>
+        <p v-if="error?.fields.departmentId" class="mt-1 text-sm text-red-600">{{ $t(error.fields.departmentId) }}</p>
       </div>
       <label class="flex items-center gap-2 text-sm text-slate-700">
         <input v-model="form.isActive" type="checkbox" :disabled="isSelf" class="size-4 accent-indigo-600">

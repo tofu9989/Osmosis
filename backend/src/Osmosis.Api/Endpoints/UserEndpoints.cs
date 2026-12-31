@@ -29,11 +29,12 @@ public static class UserEndpoints
         CancellationToken ct,
         string? search = null,
         Guid? roleId = null,
+        Guid? departmentId = null,
         bool? isActive = null,
         [Range(1, 1_000_000)] int page = 1,
         [Range(1, 100)] int pageSize = 10)
     {
-        var query = db.Users.AsNoTracking().Filter(search, roleId, isActive);
+        var query = db.Users.AsNoTracking().Filter(search, roleId, departmentId, isActive);
         var total = await query.CountAsync(ct);
         var users = await query
             .OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
@@ -45,7 +46,8 @@ public static class UserEndpoints
             [.. users.Select(UserResponse.From)], total, page, pageSize));
     }
 
-    internal static IQueryable<User> Filter(this IQueryable<User> query, string? search, Guid? roleId, bool? isActive)
+    internal static IQueryable<User> Filter(
+        this IQueryable<User> query, string? search, Guid? roleId, Guid? departmentId, bool? isActive)
     {
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -55,6 +57,10 @@ public static class UserEndpoints
         if (roleId is not null)
         {
             query = query.Where(u => u.RoleId == roleId);
+        }
+        if (departmentId is not null)
+        {
+            query = query.Where(u => u.DepartmentId == departmentId);
         }
         if (isActive is not null)
         {
@@ -89,6 +95,11 @@ public static class UserEndpoints
         {
             return Problems.ExceedsOwnPermissions();
         }
+        var department = await db.Departments.FindAsync([request.DepartmentId], ct);
+        if (department is null && request.DepartmentId is not null)
+        {
+            return UnknownDepartment();
+        }
         if (request.Password is null && !links.CanSend)
         {
             return Problems.EmailNotConfigured();
@@ -99,6 +110,7 @@ public static class UserEndpoints
             Email = User.NormalizeEmail(request.Email),
             Name = request.Name.Trim(),
             Role = role,
+            Department = department,
             IsActive = request.IsActive,
             CreatedAt = clock.GetUtcNow().UtcDateTime,
         };
@@ -179,6 +191,12 @@ public static class UserEndpoints
             return Problems.ExceedsOwnPermissions();
         }
 
+        var department = await db.Departments.FindAsync([request.DepartmentId], ct);
+        if (department is null && request.DepartmentId is not null)
+        {
+            return UnknownDepartment();
+        }
+
         var accessChanged = user.RoleId != role.Id || user.IsActive != request.IsActive;
         if (accessChanged && id == principal.GetUserId())
         {
@@ -191,6 +209,7 @@ public static class UserEndpoints
             ("email", user.Email, email),
             ("name", user.Name, name),
             ("role", user.Role.Name, role.Name),
+            ("department", user.Department?.Name ?? "none", department?.Name ?? "none"),
             ("active", user.IsActive ? "yes" : "no", request.IsActive ? "yes" : "no"));
         if (request.Password is not null)
         {
@@ -204,6 +223,7 @@ public static class UserEndpoints
         user.Email = email;
         user.Name = name;
         user.Role = role;
+        user.Department = department;
         user.IsActive = request.IsActive;
         if (request.Password is not null)
         {
@@ -253,6 +273,9 @@ public static class UserEndpoints
     }
 
     private static ProblemHttpResult EmailTaken() => Problems.Conflict("Email is already in use.");
+
+    private static ValidationProblem UnknownDepartment() =>
+        Problems.Invalid("DepartmentId", "Select an existing department.");
 
     private static ValidationProblem UnknownRole() => Problems.Invalid("RoleId", "Select an existing role.");
 }

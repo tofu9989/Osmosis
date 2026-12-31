@@ -6,8 +6,9 @@ useHead({ title: () => t('Users') })
 const auth = useAuthStore()
 const users = useUsersStore()
 const roles = useRolesStore()
+const departments = useDepartmentsStore()
 
-await useAsyncData('users', () => Promise.all([users.fetchUsers(), roles.fetchRoles()]).then(() => true))
+await useAsyncData('users', () => Promise.all([users.fetchUsers(), roles.fetchRoles(), departments.fetchDepartments()]).then(() => true))
 
 const canEdit = (user: User) => auth.can('users.manage') && auth.holdsAll(user.role.permissions)
 
@@ -36,7 +37,7 @@ watch(() => users.search, () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => users.fetchUsers(1), 300)
 })
-watch([() => users.roleId, () => users.status], () => users.fetchUsers(1))
+watch([() => users.roleId, () => users.departmentId, () => users.status], () => users.fetchUsers(1))
 onBeforeUnmount(() => clearTimeout(searchTimer))
 </script>
 
@@ -56,11 +57,15 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
       </div>
     </div>
 
-    <div class="mt-6 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+    <div class="mt-6 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto]">
       <input v-model="users.search" type="search" :aria-label="$t('Search')" :placeholder="$t('Search name or email')" class="field">
       <select v-model="users.roleId" :aria-label="$t('Role')" class="field">
         <option value="">{{ $t('All roles') }}</option>
         <option v-for="role in roles.items" :key="role.id" :value="role.id">{{ role.name }}</option>
+      </select>
+      <select v-model="users.departmentId" :aria-label="$t('Department')" class="field">
+        <option value="">{{ $t('All departments') }}</option>
+        <option v-for="department in departments.items" :key="department.id" :value="department.id">{{ department.name }}</option>
       </select>
       <select v-model="users.status" :aria-label="$t('Status')" class="field">
         <option value="">{{ $t('All statuses') }}</option>
@@ -69,7 +74,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
       </select>
     </div>
 
-    <p v-if="users.error || roles.error" role="alert" class="alert mt-4">{{ $t(users.error || roles.error) }}</p>
+    <p v-if="users.error || roles.error || departments.error" role="alert" class="alert mt-4">{{ $t(users.error || roles.error || departments.error) }}</p>
 
     <p v-if="invite.error" role="alert" class="alert mt-4">{{ $t(invite.error.message) }}</p>
 
@@ -79,6 +84,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
           <tr>
             <th scope="col" class="px-5 py-3">{{ $t('User') }}</th>
             <th scope="col" class="px-5 py-3">{{ $t('Role') }}</th>
+            <th scope="col" class="px-5 py-3">{{ $t('Department') }}</th>
             <th scope="col" class="px-5 py-3">{{ $t('Status') }}</th>
             <th scope="col" class="px-5 py-3">{{ $t('Last login') }}</th>
             <th scope="col" class="px-5 py-3"><span class="sr-only">{{ $t('Actions') }}</span></th>
@@ -93,6 +99,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
             <td class="px-5 py-3">
               <AppBadge tone="indigo">{{ user.role.name }}</AppBadge>
             </td>
+            <td class="px-5 py-3">{{ user.department?.name ?? '—' }}</td>
             <td class="px-5 py-3">
               <AppBadge :tone="user.isActive ? 'green' : 'slate'">{{ $t(user.isActive ? 'Active' : 'Inactive') }}</AppBadge>
               <AppBadge v-if="!user.hasPassword" tone="slate" class="ml-1">{{ $t('Invited') }}</AppBadge>
@@ -141,7 +148,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
             </td>
           </tr>
           <tr v-if="!users.items.length && !users.loading && !users.error">
-            <td colspan="5" class="px-5 py-10 text-center text-slate-500">{{ $t('No users match your filters.') }}</td>
+            <td colspan="6" class="px-5 py-10 text-center text-slate-500">{{ $t('No users match your filters.') }}</td>
           </tr>
         </tbody>
       </table>
