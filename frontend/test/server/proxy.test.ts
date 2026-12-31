@@ -1,0 +1,100 @@
+import type { AddressInfo } from 'node:net'
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
+import { createApp, createRouter, toNodeListener } from 'h3'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const user = { id: '1', email: 'admin@test.local' }
+let upstream: Server
+let bff: Server
+let baseUrl: string
+let received: { url?: string, headers: IncomingHttpHeaders }
+let reply: { status: number, body: unknown }
+
+const listen = (server: Server) => new Promise<string>((resolve) => {
+  server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`))
+})
+
+beforeAll(async () => {
+  upstream = createServer((req, res) => {
+    received = { url: req.url, headers: req.headers }
+    res.writeHead(reply.status, { 'content-type': 'application/json' }).end(JSON.stringify(reply.body))
+  })
+  const apiBase = await listen(upstream)
+  vi.stubGlobal('useRuntimeConfig', () => ({ apiBase }))
+
+  const router = createRouter()
+    .post('/api/auth/login', (await import('../../server/api/auth/login.post')).default)
+    .post('/api/auth/logout', (await import('../../server/api/auth/logout.post')).default)
+    .use('/api/**', (await import('../../server/api/[...path]')).default)
+  bff = createServer(toNodeListener(createApp().use(router)))
+  baseUrl = await listen(bff)
+})
+
+afterAll(() => {
+  upstream.close()
+  bff.close()
+  vi.unstubAllGlobals()
+})
+
+beforeEach(() => {
+  reply = { status: 200, body: {} }
+})
+
+const login = () => fetch(`${baseUrl}/api/auth/login`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ email: user.email, password: 'secret' }),
+})
+
+describe('login', () => {
+  it('keeps the token in an HttpOnly cookie and out of the response body', async () => {
+    reply.body = { accessToken: 'jwt-value', expiresAt: '2099-01-01T00:00:00Z', user }
+
+    const response = await login()
+
+    expect(await response.json()).toEqual(user)
+    const cookie = response.headers.get('set-cookie')
+    expect(cookie).toContain('osmosis_token=jwt-value')
+    expect(cookie).toContain('HttpOnly')
+    expect(cookie).toContain('SameSite=Lax')
+  })
+
+  it('passes API errors through without creating a session', async () => {
+    reply = { status: 401, body: { title: 'Invalid email or password.' } }
+
+    const response = await login()
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual(reply.body)
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+})
+
+describe('proxy', () => {
+  it('turns the cookie into a bearer token and ignores client-supplied identity headers', async () => {
+    await fetch(`${baseUrl}/api/users?page=2`, {
+      headers: { 'cookie': 'osmosis_token=jwt-value', 'authorization': 'Bearer other', 'x-forwarded-for': '6.6.6.6' },
+    })
+
+    expect(received.url).toBe('/api/users?page=2')
+    expect(received.headers.authorization).toBe('Bearer jwt-value')
+    expect(received.headers.cookie).toBeFalsy()
+    expect(received.headers['x-forwarded-for']).toBe('127.0.0.1')
+  })
+
+  it('clears the session when the API rejects the token', async () => {
+    reply.status = 401
+
+    const response = await fetch(`${baseUrl}/api/auth/me`, { headers: { cookie: 'osmosis_token=stale' } })
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get('set-cookie')).toContain('osmosis_token=; Max-Age=0')
+  })
+})
+
+it('logout clears the session', async () => {
+  const response = await fetch(`${baseUrl}/api/auth/logout`, { method: 'POST' })
+
+  expect(response.status).toBe(204)
+  expect(response.headers.get('set-cookie')).toContain('osmosis_token=; Max-Age=0')
+})

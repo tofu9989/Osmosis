@@ -1,0 +1,106 @@
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import UserFormDialog from '~/components/UserFormDialog.vue'
+import { adminUser, httpError, makeUser, resetStores } from './fixtures'
+
+const { request, navigateTo } = vi.hoisted(() => ({ request: vi.fn(), navigateTo: vi.fn() }))
+mockNuxtImport('useRequestFetch', () => () => request)
+mockNuxtImport('navigateTo', () => navigateTo)
+
+const pageOf = (items: User[], page = 1, total = items.length) => ({ items, total, page, pageSize: 10 })
+
+beforeEach(() => {
+  request.mockReset()
+  navigateTo.mockReset()
+  resetStores()
+  useAuthStore().user = adminUser
+})
+
+describe('users store', () => {
+  it('sends only the filters that are set', async () => {
+    request.mockResolvedValue(pageOf([makeUser()]))
+    const users = useUsersStore()
+    users.search = ' jane '
+    users.status = 'inactive'
+
+    await users.fetchUsers()
+
+    expect(request).toHaveBeenCalledWith('/api/users', {
+      query: { page: 1, pageSize: 10, search: 'jane', role: undefined, isActive: false },
+    })
+    expect(users.items).toHaveLength(1)
+  })
+
+  it('ignores a stale response that arrives late', async () => {
+    let resolveSlow!: (value: unknown) => void
+    request
+      .mockReturnValueOnce(new Promise(resolve => resolveSlow = resolve))
+      .mockResolvedValueOnce(pageOf([makeUser({ name: 'New' })]))
+    const users = useUsersStore()
+
+    const slow = users.fetchUsers()
+    await users.fetchUsers()
+    resolveSlow(pageOf([makeUser({ name: 'Old' })]))
+    await slow
+
+    expect(users.items[0]?.name).toBe('New')
+    expect(users.loading).toBe(false)
+  })
+
+  it('steps back a page after deleting its last user', async () => {
+    const users = useUsersStore()
+    users.items = [makeUser()]
+    users.page = 3
+    request.mockResolvedValueOnce(undefined).mockResolvedValueOnce(pageOf([makeUser()], 2, 20))
+
+    await users.deleteUser('u1')
+
+    expect(request).toHaveBeenLastCalledWith('/api/users', { query: expect.objectContaining({ page: 2 }) })
+    expect(users.page).toBe(2)
+  })
+
+  it('returns to login when the session has ended', async () => {
+    request.mockRejectedValue(httpError(401))
+
+    await useUsersStore().fetchUsers()
+
+    expect(useAuthStore().user).toBeNull()
+    expect(navigateTo).toHaveBeenCalledWith('/login')
+  })
+})
+
+describe('UserFormDialog', () => {
+  it('updates without sending a password when it is left blank', async () => {
+    request.mockResolvedValue(pageOf([]))
+    const dialog = await mountSuspended(UserFormDialog, { props: { user: makeUser() } })
+
+    await dialog.get('#user-name').setValue('Janet')
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(request).toHaveBeenCalledWith('/api/users/u1', {
+      method: 'PUT',
+      body: { name: 'Janet', email: 'jane@test.local', role: 'User', isActive: true, password: undefined },
+    })
+    expect(dialog.emitted('close')).toHaveLength(1)
+  })
+
+  it('shows field errors and stays open when creation is rejected', async () => {
+    request.mockRejectedValue(httpError(400, { title: 'Validation failed', errors: { Email: ['Bad email'] } }))
+    const dialog = await mountSuspended(UserFormDialog, { props: { user: null } })
+
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(dialog.text()).toContain('Bad email')
+    expect(dialog.emitted('close')).toBeUndefined()
+  })
+
+  it('locks role and status when editing yourself', async () => {
+    const dialog = await mountSuspended(UserFormDialog, { props: { user: adminUser } })
+
+    expect(dialog.get('#user-role').attributes('disabled')).toBeDefined()
+    expect(dialog.get('input[type=checkbox]').attributes('disabled')).toBeDefined()
+  })
+})
