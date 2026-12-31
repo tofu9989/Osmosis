@@ -17,4 +17,7 @@ export const auditActionLabels: Record<string, string> = {
   'department.created': 'Department created',
   'department.updated': 'Department updated',
   'department.deleted': 'Department deleted',
+  'task.created': 'Task created',
+  'task.updated': 'Task updated',
+  'task.deleted': 'Task deleted',
 }

@@ -100,6 +100,26 @@ public record DepartmentResponse(Guid Id, string Name, Guid? HeadId, string? Hea
 
 public record PersonResponse(Guid Id, string Name, string Email);
 
+public record TaskRequest(
+    [Required, StringLength(200)] string Title,
+    Guid AssigneeId,
+    [StringLength(2000)] string? Description = null,
+    DateOnly? DueDate = null);
+
+public record TaskStatusRequest(TaskItemStatus Status);
+
+public record TaskResponse(
+    Guid Id,
+    string Title,
+    string? Description,
+    TaskItemStatus Status,
+    DateOnly? DueDate,
+    bool IsOverdue,
+    Guid? AssigneeId,
+    string? AssigneeName,
+    string? CreatorName,
+    bool CanEdit);
+
 public record PagedResponse<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 
 public record DashboardResponse(

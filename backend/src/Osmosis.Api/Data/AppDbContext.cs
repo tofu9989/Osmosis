@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Department> Departments => Set<Department>();
+    public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
@@ -69,6 +70,15 @@ public class AppDbContext : DbContext
             department.HasIndex(d => d.Name).IsUnique();
             department.Property(d => d.Name).HasMaxLength(100).UseCollation(CaseInsensitive);
             department.HasOne(d => d.Head).WithMany().OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<TaskItem>(task =>
+        {
+            task.Property(t => t.Title).HasMaxLength(200);
+            task.Property(t => t.Description).HasMaxLength(2000);
+            task.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+            task.HasOne(t => t.Assignee).WithMany().OnDelete(DeleteBehavior.SetNull);
+            task.HasOne(t => t.Creator).WithMany().OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AuditEntry>(entry =>

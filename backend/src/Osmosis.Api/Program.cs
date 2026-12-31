@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -34,7 +36,10 @@ builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.RespectRequiredConstructorParameters = true);
+{
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+});
 
 // Only loopback proxies are trusted by default; list others in TrustedProxies when Nuxt runs on another host.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -75,6 +80,7 @@ app.MapUserCsvEndpoints();
 app.MapDashboardEndpoints();
 app.MapRoleEndpoints();
 app.MapDepartmentEndpoints();
+app.MapTaskEndpoints();
 app.MapAuditEndpoints();
 
 await DbInitializer.InitializeAsync(app.Services);

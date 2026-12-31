@@ -1,4 +1,4 @@
-export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'departments.manage' | 'audit.view'
+export type Permission = 'dashboard.view' | 'users.view' | 'users.manage' | 'roles.manage' | 'departments.manage' | 'tasks.manage' | 'audit.view'
 
 export interface UserRole {
   id: string
@@ -33,6 +33,22 @@ export interface Person {
   id: string
   name: string
   email: string
+}
+
+export type TaskStatus = 'todo' | 'inProgress' | 'done'
+
+export interface Task {
+  id: string
+  title: string
+  description: string | null
+  status: TaskStatus
+  /** Calendar date (YYYY-MM-DD). */
+  dueDate: string | null
+  isOverdue: boolean
+  assigneeId: string | null
+  assigneeName: string | null
+  creatorName: string | null
+  canEdit: boolean
 }
 
 export interface AuditEntry {

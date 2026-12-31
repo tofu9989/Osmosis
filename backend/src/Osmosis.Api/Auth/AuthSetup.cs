@@ -49,7 +49,8 @@ public static class AuthSetup
         authorization.AddPolicy(RolesReadPolicy, policy =>
             policy.RequireClaim(AppClaims.Permission, Permissions.UsersView, Permissions.RolesManage));
         authorization.AddPolicy(PeopleReadPolicy, policy =>
-            policy.RequireClaim(AppClaims.Permission, Permissions.UsersView, Permissions.DepartmentsManage));
+            policy.RequireClaim(
+                AppClaims.Permission, Permissions.UsersView, Permissions.DepartmentsManage, Permissions.TasksManage));
         return services;
     }
 

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -21,7 +22,10 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
     public const string Password = "Passw0rd!";
     public const string JwtKey = "test-only-signing-key-0123456789-abcdef";
 
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
 
     /// <summary>Set to a server connection string to run every test on PostgreSQL instead of SQLite.</summary>
     private static readonly string? PostgresServer = Environment.GetEnvironmentVariable("TEST_POSTGRES");

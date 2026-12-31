@@ -22,6 +22,9 @@ public static class AuditActions
     public const string RoleCreated = "role.created";
     public const string RoleUpdated = "role.updated";
     public const string RoleDeleted = "role.deleted";
+    public const string TaskCreated = "task.created";
+    public const string TaskUpdated = "task.updated";
+    public const string TaskDeleted = "task.deleted";
     public const string DepartmentCreated = "department.created";
     public const string DepartmentUpdated = "department.updated";
     public const string DepartmentDeleted = "department.deleted";
