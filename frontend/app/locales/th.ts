@@ -72,7 +72,7 @@ export default {
   'Recently added': 'เพิ่มล่าสุด',
   'New users': 'ผู้ใช้ใหม่',
   'Sign-ins': 'การเข้าสู่ระบบ',
-  '{count} in 30 days': '{count} ครั้งใน 30 วัน',
+  '{count} in 30 days': '{count} ใน 30 วัน',
 
   // Users
   'User': 'ผู้ใช้',
@@ -148,7 +148,7 @@ export default {
   'Send request': 'ส่งคำขอ',
   'Sending…': 'กำลังส่ง…',
   'My requests': 'คำขอของฉัน',
-  'To review': 'รอฉันพิจารณา',
+  'Team requests': 'คำขอของทีม',
   'Type': 'ประเภท',
   'Leave': 'ลางาน',
   'Expense': 'เบิกค่าใช้จ่าย',

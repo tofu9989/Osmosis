@@ -47,7 +47,7 @@ public sealed class RoleTests : IAsyncLifetime
         HttpResponseMessage[] denied =
         [
             await session.PostAsJsonAsync(
-                "/api/users", new CreateUserRequest("x@test.local", "X", ApiFactory.Password, Role.AdminId)),
+                "/api/users", new CreateUserRequest("x@test.local", "X", Role.AdminId, ApiFactory.Password)),
             await PutUserAsync(session, me, Role.AdminId),
             await PutUserAsync(session, plain, Role.AdminId),
             await PutUserAsync(session, boss, Role.AdminId, "Hijacked1!"),

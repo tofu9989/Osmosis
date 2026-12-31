@@ -32,7 +32,7 @@ public sealed class UserTests : IAsyncLifetime
     {
         var created = await ApiFactory.CreateUserAsync(admin, "Jane@Test.Local", " Jane ");
         var duplicate = await admin.PostAsJsonAsync(
-            "/api/users", new CreateUserRequest("jane@test.local", "Other", ApiFactory.Password, Role.UserId),
+            "/api/users", new CreateUserRequest("jane@test.local", "Other", Role.UserId, ApiFactory.Password),
             ApiFactory.Json);
 
         Assert.Equal(("jane@test.local", "Jane"), (created.Email, created.Name));

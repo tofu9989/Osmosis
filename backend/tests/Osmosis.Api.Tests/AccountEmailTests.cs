@@ -20,7 +20,7 @@ public sealed class AccountEmailTests : IAsyncLifetime
     public async Task InvitedUser_SetsAPasswordOnce_ThenSignsIn()
     {
         var created = await admin.PostAsJsonAsync("/api/users",
-            new CreateUserRequest("new@test.local", "New", null, Role.UserId), ApiFactory.Json);
+            new { email = "new@test.local", name = "New", roleId = Role.UserId }, ApiFactory.Json);
         var user = await created.Content.ReadFromJsonAsync<UserResponse>(ApiFactory.Json);
         Assert.False(user!.HasPassword);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.LoginAsync("new@test.local")).StatusCode);

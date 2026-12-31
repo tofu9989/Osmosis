@@ -67,7 +67,7 @@
   }
 
   .card {
-    @apply rounded-xl border border-slate-200 bg-surface shadow-sm;
+    @apply relative rounded-xl border border-slate-200 bg-surface shadow-sm;
   }
 
   .alert {
@@ -77,4 +77,9 @@
   .dialog {
     @apply m-auto w-full max-w-md rounded-xl bg-surface p-6 shadow-xl text-slate-900 backdrop:bg-black/50;
   }
+}
+
+/* Indigo 600 also fills buttons, so only its use as text is lightened. */
+.dark .text-indigo-600 {
+  color: var(--color-indigo-400);
 }

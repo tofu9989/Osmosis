@@ -36,8 +36,8 @@ public record ChangePasswordRequest(
 public record CreateUserRequest(
     [Required, EmailAddress, StringLength(254)] string Email,
     [Required, StringLength(100)] string Name,
-    [StringLength(128, MinimumLength = 8)] string? Password,
     Guid RoleId,
+    [StringLength(128, MinimumLength = 8)] string? Password = null,
     bool IsActive = true,
     Guid? DepartmentId = null);
 

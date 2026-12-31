@@ -45,13 +45,13 @@ it('offers only cancelling on your own requests', async () => {
 
   expect(page.get('li').text()).toContain('1,250.50')
   expect(page.findAll('li button').map(button => button.text())).toEqual(['Cancel request'])
-  expect(page.text()).not.toContain('To review')
+  expect(page.text()).not.toContain('Team requests')
 })
 
 it('lets a reviewer reject with a reason', async () => {
   canReview = true
   page = await mountSuspended(ApprovalsPage)
-  await page.findAll('button').find(button => button.text() === 'To review (1)')!.trigger('click')
+  await page.findAll('button').find(button => button.text() === 'Team requests (1)')!.trigger('click')
   await vi.waitFor(() => expect(request).toHaveBeenCalledWith('/api/approvals', { query: { box: 'team', page: 1, pageSize: 20 } }))
   await flushPromises()
 

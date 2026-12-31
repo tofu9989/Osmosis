@@ -76,7 +76,7 @@ public sealed class ApiFactory(int loginPermits = 1000) : WebApplicationFactory<
         HttpClient admin, string email, string name = "Some User", Guid? roleId = null)
     {
         var response = await admin.PostAsJsonAsync(
-            "/api/users", new CreateUserRequest(email, name, Password, roleId ?? Role.UserId), Json);
+            "/api/users", new CreateUserRequest(email, name, roleId ?? Role.UserId, Password), Json);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UserResponse>(Json))!;
     }

@@ -16,7 +16,7 @@ const { filters, page, items, total, pageCount, loading, errorMessage, goTo, rel
 
 const boxes = computed(() => [
   { value: 'mine' as const, label: 'My requests', count: 0 },
-  { value: 'team' as const, label: 'To review', count: summary.value?.pending ?? 0 },
+  { value: 'team' as const, label: 'Team requests', count: summary.value?.pending ?? 0 },
 ])
 
 const formOpen = ref(false)

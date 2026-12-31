@@ -81,7 +81,7 @@ public sealed class ProfileAndAuditTests : IAsyncLifetime
     {
         await api.LoginAsync("ghost@test.local");
         await admin.PostAsJsonAsync(
-            "/api/users", new CreateUserRequest(ApiFactory.AdminEmail, "Dup", ApiFactory.Password, Role.UserId));
+            "/api/users", new CreateUserRequest(ApiFactory.AdminEmail, "Dup", Role.UserId, ApiFactory.Password));
 
         var failed = Assert.Single((await AuditAsync($"?action={AuditActions.LoginFailed}")).Items);
         var login = Assert.Single((await AuditAsync($"?action={AuditActions.Login}")).Items);

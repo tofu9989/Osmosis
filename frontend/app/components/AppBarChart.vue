@@ -24,10 +24,12 @@ const total = computed(() => props.points.reduce((sum, point) => sum + point.val
       <span>{{ points.at(-1)?.date }}</span>
     </div>
     <table class="sr-only">
-      <tr v-for="point in points" :key="point.date">
-        <th scope="row">{{ point.date }}</th>
-        <td>{{ point.value }}</td>
-      </tr>
+      <tbody>
+        <tr v-for="point in points" :key="point.date">
+          <th scope="row">{{ point.date }}</th>
+          <td>{{ point.value }}</td>
+        </tr>
+      </tbody>
     </table>
   </figure>
 </template>
