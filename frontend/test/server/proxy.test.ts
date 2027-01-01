@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net'
-import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
+import { createServer, request, type IncomingHttpHeaders, type Server } from 'node:http'
 import { createApp, createRouter, toNodeListener } from 'h3'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,7 +27,8 @@ beforeAll(async () => {
     .post('/api/auth/change-password', (await import('../../server/api/auth/change-password.post')).default)
     .post('/api/auth/logout', (await import('../../server/api/auth/logout.post')).default)
     .use('/api/**', (await import('../../server/api/[...path]')).default)
-  bff = createServer(toNodeListener(createApp().use(router)))
+  const sameOrigin = (await import('../../server/middleware/same-origin')).default
+  bff = createServer(toNodeListener(createApp().use(sameOrigin).use(router)))
   baseUrl = await listen(bff)
 })
 
@@ -67,6 +68,48 @@ describe('login', () => {
 
     expect(response.status).toBe(401)
     expect(await response.json()).toEqual(reply.body)
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+})
+
+describe('requests from other sites', () => {
+  // node:http, because fetch may set or drop these headers itself.
+  const send = (headers: Record<string, string>, method = 'POST') => new Promise<number>((resolve, reject) => {
+    request(`${baseUrl}/api/auth/login`, { method, headers: { 'content-type': 'application/json', ...headers } }, (res) => {
+      res.resume()
+      resolve(res.statusCode!)
+    }).on('error', reject).end(method === 'POST' ? '{}' : undefined)
+  })
+
+  beforeEach(() => {
+    reply.body = { accessToken: 'jwt-value', expiresAt: '2099-01-01T00:00:00Z', user }
+  })
+
+  it.each([
+    { 'sec-fetch-site': 'cross-site' },
+    { 'sec-fetch-site': 'same-site' },
+    { origin: 'https://evil.example' },
+    { origin: 'null' },
+  ])('refuses %o', async (headers) => {
+    expect(await send(headers)).toBe(403)
+  })
+
+  it('accepts the site itself, even behind a proxy that changes the host', async () => {
+    expect(await send({ origin: baseUrl })).toBe(200)
+    expect(await send({ 'sec-fetch-site': 'same-origin', 'origin': 'https://osmosis.example' })).toBe(200)
+  })
+
+  it('still lets other sites link here', async () => {
+    expect(await send({ 'sec-fetch-site': 'cross-site' }, 'GET')).not.toBe(403)
+  })
+
+  it('refuses to sign in from a form post', async () => {
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      body: new URLSearchParams({ email: user.email, password: 'secret' }),
+    })
+
+    expect(response.status).toBe(415)
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 })

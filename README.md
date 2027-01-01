@@ -71,7 +71,7 @@ GitHub Actions runs the same checks plus a production build on every pull reques
 
 1. The login form posts to the Nuxt server, which forwards the credentials to the API.
 2. The API returns a JWT. Nuxt stores it in an `HttpOnly` cookie, so page scripts can never read it.
-3. Nuxt proxies `/api/**` and adds the token as a bearer header.
+3. Nuxt proxies `/api/**` and adds the token as a bearer header. It refuses changes submitted from other sites.
 
 Every request also checks that the user is still active and the token has not been revoked. Changing a user's role, status or password, or deleting them, ends their sessions immediately. Changing your own password keeps the current session and ends the others.
 
@@ -149,7 +149,7 @@ Sign-ins, failed sign-ins and every change to profiles, two-factor settings, use
 | `TrustedProxies__0`, `__1`, ... | Networks (CIDR) whose `X-Forwarded-For` is trusted, when Nuxt is on another host |
 | `NUXT_API_BASE` | API URL as seen from the Nuxt server |
 
-Serve the site over HTTPS: the session cookie is `Secure` in production. If Nuxt and the API run on different hosts, set `TrustedProxies` so login rate limiting and the audit log see real client IPs.
+Serve the site over HTTPS: the session cookie is `Secure` in production. A reverse proxy must keep the original `Host` header, or older browsers cannot sign in. If Nuxt and the API run on different hosts, set `TrustedProxies` so login rate limiting and the audit log see real client IPs.
 
 ## Database changes
 

@@ -1,6 +1,6 @@
 import type { LoginResponse } from '#shared/types/api'
 import type { H3Event } from 'h3'
-import { createError, deleteCookie, getCookie, getRequestIP, readBody, setCookie, setResponseStatus } from 'h3'
+import { createError, deleteCookie, getCookie, getRequestHeader, getRequestIP, readBody, setCookie, setResponseStatus } from 'h3'
 
 const COOKIE = 'osmosis_token'
 const cookieOptions = {
@@ -33,6 +33,12 @@ export function apiHeaders(event: H3Event): Record<string, string> {
  * page scripts only ever see the user.
  */
 export async function requestSession(event: H3Event, path: string) {
+  // HTML forms cannot send JSON, so this also keeps other sites from posting here.
+  const contentType = getRequestHeader(event, 'content-type')?.split(';')[0]?.trim().toLowerCase()
+  if (contentType !== 'application/json') {
+    throw createError({ statusCode: 415, statusMessage: 'Expected application/json' })
+  }
+
   const response = await fetch(`${useRuntimeConfig(event).apiBase}${path}`, {
     method: 'POST',
     headers: { ...apiHeaders(event), 'content-type': 'application/json' },
