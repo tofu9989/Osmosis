@@ -85,7 +85,7 @@ The TOTP secret is stored in the database **unencrypted**, so protect database b
 
 A role is a named set of permissions: `dashboard.view`, `users.view`, `users.manage` (includes `users.view`), `roles.manage`, `departments.manage`, `tasks.manage`, `approvals.manage`, `inventory.view`, `inventory.manage` (includes `inventory.view`) and `audit.view`. The built-in Admin role always has all of them and cannot be changed. Edits to a role apply on the next request, without signing in again.
 
-Nobody can grant permissions they do not hold, or manage users and roles that hold them.
+Nobody can grant permissions they do not hold, or manage users and roles that hold them. Because department heads decide approvals, managing a head's account also requires `approvals.manage`.
 
 - Anyone signed in can see tasks they created or were assigned, add tasks for themselves and change their status. `tasks.manage` sees all tasks and can assign tasks to other people and edit or delete any task.
 - Anyone signed in can request leave or an expense. The head of the requester's current department, or anyone with `approvals.manage`, can approve or reject it, but never their own request. Requesters can cancel while a request is pending.

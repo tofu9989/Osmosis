@@ -145,7 +145,7 @@ public static class UserEndpoints
         {
             return TypedResults.NotFound();
         }
-        if (!principal.HoldsAll(user.Role.EffectivePermissions))
+        if (!await db.CanManageAsync(principal, user, ct))
         {
             return Problems.ExceedsOwnPermissions();
         }
@@ -186,7 +186,7 @@ public static class UserEndpoints
         {
             return UnknownRole();
         }
-        if (!principal.HoldsAll(user.Role.EffectivePermissions) || !principal.HoldsAll(role.EffectivePermissions))
+        if (!await db.CanManageAsync(principal, user, ct) || !principal.HoldsAll(role.EffectivePermissions))
         {
             return Problems.ExceedsOwnPermissions();
         }
@@ -254,7 +254,7 @@ public static class UserEndpoints
         {
             return TypedResults.NotFound();
         }
-        if (!principal.HoldsAll(user.Role.EffectivePermissions))
+        if (!await db.CanManageAsync(principal, user, ct))
         {
             return Problems.ExceedsOwnPermissions();
         }
@@ -271,6 +271,17 @@ public static class UserEndpoints
         }
         return TypedResults.NoContent();
     }
+
+    /// <summary>
+    /// Heading a department lets someone decide approvals without the permission, so taking over their account
+    /// would grant that too.
+    /// </summary>
+    internal static async Task<bool> CanManageAsync(
+        this AppDbContext db, ClaimsPrincipal principal, User user, CancellationToken ct) =>
+        principal.HoldsAll(user.Role.EffectivePermissions)
+        && (user.Id == principal.GetUserId()
+            || principal.HoldsAll([Permissions.ApprovalsManage])
+            || !await db.Departments.AnyAsync(d => d.HeadId == user.Id, ct));
 
     private static ProblemHttpResult EmailTaken() => Problems.Conflict("Email is already in use.");
 

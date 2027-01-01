@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Osmosis.Api.Auth;
 using Osmosis.Api.Data;
 using Osmosis.Api.Endpoints;
 
@@ -61,6 +62,36 @@ public sealed class DepartmentTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Managing_a_head_requires_permission_to_decide_approvals()
+    {
+        var head = await ApiFactory.CreateUserAsync(admin, "head@test.local");
+        var invited = await (await admin.PostAsJsonAsync(
+            "/api/users", new CreateUserRequest("invited@test.local", "Invited", Role.UserId), ApiFactory.Json))
+            .Content.ReadFromJsonAsync<UserResponse>(ApiFactory.Json);
+        var member = await ApiFactory.CreateUserAsync(admin, "member@test.local");
+        var (manager, self) = await api.SignInWithAsync(admin, "manager@test.local", Permissions.UsersManage);
+        var (approver, _) = await api.SignInWithAsync(
+            admin, "approver@test.local", Permissions.UsersManage, Permissions.ApprovalsManage);
+        await CreateAsync("Sales", head.Id);
+        await CreateAsync("IT", invited!.Id);
+        await CreateAsync("HR", self.Id);
+
+        HttpResponseMessage[] refused =
+        [
+            await ResetPasswordAsync(manager, head),
+            await manager.PostAsync($"/api/users/{head.Id}/reset-two-factor", null),
+            await manager.PostAsync($"/api/users/{invited.Id}/invite", null),
+            await manager.DeleteAsync($"/api/users/{head.Id}"),
+        ];
+        Assert.All(refused, r => Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode));
+
+        Assert.Equal(HttpStatusCode.OK, (await ResetPasswordAsync(manager, member)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ResetPasswordAsync(approver, head)).StatusCode);
+        var rename = new UpdateUserRequest(self.Email, "Renamed", self.Role.Id, true);
+        Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/api/users/{self.Id}", rename)).StatusCode);
+    }
+
+    [Fact]
     public async Task Without_permission_departments_can_be_read_but_not_changed()
     {
         await CreateAsync("Sales");
@@ -72,6 +103,9 @@ public sealed class DepartmentTests : IAsyncLifetime
             (await plain.PostAsJsonAsync("/api/departments", new DepartmentRequest("IT"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await plain.GetAsync("/api/people")).StatusCode);
     }
+
+    private static Task<HttpResponseMessage> ResetPasswordAsync(HttpClient client, UserResponse user) => client.PutAsJsonAsync(
+        $"/api/users/{user.Id}", new UpdateUserRequest(user.Email, user.Name, user.Role.Id, true, "N3wPassword!"));
 
     private async Task CreateAsync(string name, Guid? headId = null) =>
         (await admin.PostAsJsonAsync("/api/departments", new DepartmentRequest(name, headId))).EnsureSuccessStatusCode();

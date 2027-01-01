@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import UserFormDialog from '~/components/UserFormDialog.vue'
 import UserImportDialog from '~/components/UserImportDialog.vue'
+import UsersPage from '~/pages/users.vue'
 import { adminUser, httpError, makeUser, resetStores } from './fixtures'
 
 const { request, navigateTo } = vi.hoisted(() => ({ request: vi.fn(), navigateTo: vi.fn() }))
@@ -69,6 +70,24 @@ describe('users store', () => {
     expect(useAuthStore().user).toBeNull()
     expect(navigateTo).toHaveBeenCalledWith('/login')
   })
+})
+
+it('offers to manage department heads only to people who can decide approvals', async () => {
+  request.mockImplementation(async (url: string) => url === '/api/users'
+    ? pageOf([makeUser()])
+    : url === '/api/departments' ? [{ id: 'd1', name: 'Sales', headId: 'u1', headName: 'Jane', memberCount: 0 }] : [])
+  const auth = useAuthStore()
+  auth.user = makeUser({ id: 'u2', role: { id: 'r1', name: 'HR', permissions: ['users.view', 'users.manage'] } })
+  auth.ready = true
+  const page = await mountSuspended(UsersPage, { route: '/users' })
+
+  expect(page.text()).toContain('Jane')
+  expect(page.find('[aria-label="Edit Jane"]').exists()).toBe(false)
+
+  auth.user = adminUser
+  await flushPromises()
+  expect(page.find('[aria-label="Edit Jane"]').exists()).toBe(true)
+  page.unmount()
 })
 
 describe('UserFormDialog', () => {

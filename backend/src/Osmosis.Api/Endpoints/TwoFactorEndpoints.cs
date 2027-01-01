@@ -115,7 +115,7 @@ public static class TwoFactorEndpoints
         {
             return TypedResults.NotFound();
         }
-        if (!principal.HoldsAll(user.Role.EffectivePermissions))
+        if (!await db.CanManageAsync(principal, user, ct))
         {
             return Problems.ExceedsOwnPermissions();
         }

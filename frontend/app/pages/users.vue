@@ -10,7 +10,10 @@ const departments = useDepartmentsStore()
 
 await useAsyncData('users', () => Promise.all([users.fetchUsers(), roles.fetchRoles(), departments.fetchDepartments()]).then(() => true))
 
-const canEdit = (user: User) => auth.can('users.manage') && auth.holdsAll(user.role.permissions)
+/** Department heads decide approvals, so the API only lets people who can do that too manage them. */
+const canEdit = (user: User) => auth.can('users.manage')
+  && auth.holdsAll(user.role.permissions)
+  && (user.id === auth.user?.id || auth.can('approvals.manage') || !departments.items.some(d => d.headId === user.id))
 
 const editing = ref<User | null>(null)
 const formOpen = ref(false)
