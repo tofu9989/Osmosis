@@ -20,6 +20,11 @@ const form = reactive({
 })
 const isSelf = computed(() => props.user?.id === auth.user?.id)
 const roleOptions = computed(() => roles.items.filter(role => auth.holdsAll(role.permissions)))
+const departmentOptions = computed(() => departments.items.filter(department =>
+  department.headId !== auth.user?.id
+  || isSelf.value
+  || department.id === props.user?.department?.id
+  || auth.can('approvals.manage')))
 const error = ref<ApiError | null>(null)
 const saving = ref(false)
 const dialog = useTemplateRef('dialog')
@@ -93,7 +98,7 @@ async function submit() {
         <label for="user-department" class="label">{{ $t('Department') }}</label>
         <select id="user-department" v-model="form.departmentId" class="field">
           <option value="">{{ $t('No department') }}</option>
-          <option v-for="department in departments.items" :key="department.id" :value="department.id">{{ department.name }}</option>
+          <option v-for="department in departmentOptions" :key="department.id" :value="department.id">{{ department.name }}</option>
         </select>
         <p v-if="error?.fields.departmentId" class="mt-1 text-sm text-red-600">{{ $t(error.fields.departmentId) }}</p>
       </div>

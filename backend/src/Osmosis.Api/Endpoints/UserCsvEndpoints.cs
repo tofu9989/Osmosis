@@ -122,6 +122,7 @@ public static class UserCsvEndpoints
                 _ when role is null => "Role does not exist.",
                 _ when !principal.HoldsAll(role.EffectivePermissions) => "This requires permissions you do not have.",
                 _ when department is null && row.Department.Length > 0 => "Department does not exist.",
+                _ when !principal.CanAddMembersTo(department) => "This requires permissions you do not have.",
                 _ when !taken.Add(row.Email) => "Email is already in use.",
                 _ => null,
             };

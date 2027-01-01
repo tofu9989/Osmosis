@@ -123,6 +123,22 @@ describe('UserFormDialog', () => {
     expect(dialog.get('#user-role').attributes('disabled')).toBeDefined()
     expect(dialog.get('input[type=checkbox]').attributes('disabled')).toBeDefined()
   })
+
+  it('offers the department you head only to its members unless you can decide approvals', async () => {
+    const sales: Department = { id: 'd1', name: 'Sales', headId: 'u2', headName: 'Head', memberCount: 1 }
+    useDepartmentsStore().items = [sales, { ...sales, id: 'd2', name: 'IT', headId: null, headName: null }]
+    const auth = useAuthStore()
+    auth.user = makeUser({ id: 'u2', role: { id: 'r1', name: 'HR', permissions: ['users.view', 'users.manage'] } })
+    const optionsFor = async (user: User | null) => {
+      const dialog = await mountSuspended(UserFormDialog, { props: { user } })
+      return dialog.findAll('#user-department option').slice(1).map(option => option.text())
+    }
+
+    expect(await optionsFor(null)).toEqual(['IT'])
+    expect(await optionsFor(makeUser({ department: { id: 'd1', name: 'Sales' } }))).toEqual(['Sales', 'IT'])
+    auth.user = adminUser
+    expect(await optionsFor(null)).toEqual(['Sales', 'IT'])
+  })
 })
 
 describe('UserImportDialog', () => {

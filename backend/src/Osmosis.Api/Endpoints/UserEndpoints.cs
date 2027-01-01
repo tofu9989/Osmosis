@@ -100,6 +100,10 @@ public static class UserEndpoints
         {
             return UnknownDepartment();
         }
+        if (!principal.CanAddMembersTo(department))
+        {
+            return Problems.ExceedsOwnPermissions();
+        }
         if (request.Password is null && !links.CanSend)
         {
             return Problems.EmailNotConfigured();
@@ -196,6 +200,10 @@ public static class UserEndpoints
         {
             return UnknownDepartment();
         }
+        if (user.DepartmentId != department?.Id && id != principal.GetUserId() && !principal.CanAddMembersTo(department))
+        {
+            return Problems.ExceedsOwnPermissions();
+        }
 
         var accessChanged = user.RoleId != role.Id || user.IsActive != request.IsActive;
         if (accessChanged && id == principal.GetUserId())
@@ -282,6 +290,12 @@ public static class UserEndpoints
         && (user.Id == principal.GetUserId()
             || principal.HoldsAll([Permissions.ApprovalsManage])
             || !await db.Departments.AnyAsync(d => d.HeadId == user.Id, ct));
+
+    /// <summary>Heads decide their members' requests, so adding members would widen whose requests they decide.</summary>
+    internal static bool CanAddMembersTo(this ClaimsPrincipal principal, Department? department) =>
+        department?.HeadId is not { } headId
+        || headId != principal.GetUserId()
+        || principal.HoldsAll([Permissions.ApprovalsManage]);
 
     private static ProblemHttpResult EmailTaken() => Problems.Conflict("Email is already in use.");
 

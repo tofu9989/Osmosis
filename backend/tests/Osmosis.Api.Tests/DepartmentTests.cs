@@ -124,6 +124,34 @@ public sealed class DepartmentTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Heads_cannot_add_members_without_permission_to_decide_approvals()
+    {
+        var member = await ApiFactory.CreateUserAsync(admin, "member@test.local");
+        var outsider = await ApiFactory.CreateUserAsync(admin, "outsider@test.local");
+        var (head, self) = await api.SignInWithAsync(admin, "head@test.local", Permissions.UsersManage);
+        var (approver, approverSelf) = await api.SignInWithAsync(
+            admin, "approver@test.local", Permissions.UsersManage, Permissions.ApprovalsManage);
+        await CreateAsync("Sales", self.Id);
+        await CreateAsync("IT", approverSelf.Id);
+        var departments = await ListAsync(admin);
+        var sales = departments.Single(d => d.Name == "Sales").Id;
+        var it = departments.Single(d => d.Name == "IT").Id;
+        await MoveAsync(member, sales);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await PutUserAsync(head, outsider, sales)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await CreateUserAsync(head, "new@test.local", sales)).StatusCode);
+        var import = await head.PostAsync("/api/users/import",
+            new StringContent("email,name,role,department\nnew@test.local,New,User,Sales\n"));
+        Assert.Equal(HttpStatusCode.BadRequest, import.StatusCode);
+        Assert.Contains("permissions you do not have", await import.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, (await PutUserAsync(head, member with { Name = "Renamed" }, sales)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PutUserAsync(head, self, sales)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PutUserAsync(head, outsider, it)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await CreateUserAsync(approver, "new@test.local", it)).StatusCode);
+    }
+
+    [Fact]
     public async Task Without_permission_departments_can_be_read_but_not_changed()
     {
         await CreateAsync("Sales");
@@ -148,6 +176,14 @@ public sealed class DepartmentTests : IAsyncLifetime
     private async Task MoveAsync(UserResponse user, Guid departmentId) =>
         (await PutUserAsync(user, departmentId)).EnsureSuccessStatusCode();
 
-    private Task<HttpResponseMessage> PutUserAsync(UserResponse user, Guid departmentId) => admin.PutAsJsonAsync(
-        $"/api/users/{user.Id}", new UpdateUserRequest(user.Email, user.Name, Role.UserId, true, null, departmentId));
+    private Task<HttpResponseMessage> PutUserAsync(UserResponse user, Guid departmentId) =>
+        PutUserAsync(admin, user, departmentId);
+
+    private static Task<HttpResponseMessage> PutUserAsync(HttpClient client, UserResponse user, Guid departmentId) =>
+        client.PutAsJsonAsync($"/api/users/{user.Id}",
+            new UpdateUserRequest(user.Email, user.Name, user.Role.Id, true, null, departmentId));
+
+    private static Task<HttpResponseMessage> CreateUserAsync(HttpClient client, string email, Guid departmentId) =>
+        client.PostAsJsonAsync("/api/users",
+            new CreateUserRequest(email, "New", Role.UserId, "N3wPassword!", true, departmentId), ApiFactory.Json);
 }
