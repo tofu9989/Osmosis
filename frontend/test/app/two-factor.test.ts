@@ -2,7 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import TwoFactorCard from '~/components/TwoFactorCard.vue'
-import { makeUser, resetStores } from './fixtures'
+import { httpError, makeUser, resetStores } from './fixtures'
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }))
 mockNuxtImport('useRequestFetch', () => () => request)
@@ -36,4 +36,27 @@ it('turns two-factor on after a code is confirmed and shows the recovery codes o
   await card.get('button').trigger('click')
   expect(card.text()).not.toContain('AAAA-BBBB')
   expect(useAuthStore().user?.twoFactorEnabled).toBe(true)
+})
+
+it('asks for a code to turn two-factor off and stays on when it is wrong', async () => {
+  const auth = useAuthStore()
+  auth.user = makeUser({ twoFactorEnabled: true })
+  request
+    .mockRejectedValueOnce(httpError(400, { title: 'Validation failed', errors: { Code: ['Bad code'] } }))
+    .mockResolvedValueOnce(undefined)
+  const card = await mountSuspended(TwoFactorCard)
+
+  await card.get('#two-factor-password').setValue('secret')
+  await card.get('#two-factor-code').setValue('123456')
+  await card.get('form').trigger('submit')
+  await flushPromises()
+  expect(card.text()).toContain('Bad code')
+  expect(auth.user?.twoFactorEnabled).toBe(true)
+
+  await card.get('#two-factor-code').setValue('AAAA-BBBB')
+  await card.get('form').trigger('submit')
+  await flushPromises()
+  expect(request).toHaveBeenLastCalledWith('/api/auth/two-factor/disable', { method: 'POST', body: { password: 'secret', code: 'AAAA-BBBB' } })
+  expect(auth.user?.twoFactorEnabled).toBe(false)
+  expect(card.find('#two-factor-code').exists()).toBe(false)
 })

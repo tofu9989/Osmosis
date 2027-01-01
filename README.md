@@ -77,7 +77,7 @@ Every request also checks that the user is still active and the token has not be
 
 ## Two-factor sign-in
 
-Two-factor sign-in is opt-in for each user from the profile page. Enabling it shows a QR code for an authenticator app, then ten single-use recovery codes. After five wrong codes the account is locked for 15 minutes. An administrator can reset two-factor for a user, which also signs that user out.
+Two-factor sign-in is opt-in for each user from the profile page. Enabling it shows a QR code for an authenticator app, then ten single-use recovery codes. Turning it off needs the password and a code from the app or a recovery code. After five wrong codes the account is locked for 15 minutes. An administrator can reset two-factor for a user, which also signs that user out.
 
 The TOTP secret is stored in the database **unencrypted**, so protect database backups accordingly.
 

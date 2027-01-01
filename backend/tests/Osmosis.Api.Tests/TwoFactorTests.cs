@@ -86,16 +86,45 @@ public sealed class TwoFactorTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Setup_and_turning_off_need_the_password()
+    public async Task Setup_needs_the_password()
     {
         var client = await api.ClientForAsync(Email);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(client, "setup", new { password = "wrong" })).StatusCode);
+    }
 
-        await TurnOnAsync();
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(client, "disable", new { password = "wrong" })).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent,
-            (await PostAsync(client, "disable", new { password = ApiFactory.Password })).StatusCode);
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Turning_off_needs_the_password_and_a_fresh_code(bool useRecoveryCode)
+    {
+        var client = await api.ClientForAsync(Email);
+        var (secret, codes, used) = await TurnOnAsync();
+        var fresh = useRecoveryCode ? codes[0] : CodeAt(secret, 1);
+
+        HttpResponseMessage[] refused =
+        [
+            await DisableAsync(client, "wrong", fresh),
+            await DisableAsync(client, ApiFactory.Password, null),
+            await DisableAsync(client, ApiFactory.Password, used),
+        ];
+        Assert.All(refused, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignInAsync(null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await DisableAsync(client, ApiFactory.Password, fresh)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SignInAsync(null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Wrong_codes_when_turning_off_lock_out_even_a_correct_one()
+    {
+        var client = await api.ClientForAsync(Email);
+        var (_, codes, _) = await TurnOnAsync();
+
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => DisableAsync(client, ApiFactory.Password, "not-a-code")));
+
+        var response = await DisableAsync(client, ApiFactory.Password, codes[0]);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Too many wrong codes", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -143,6 +172,9 @@ public sealed class TwoFactorTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> SignInAsync(string? code) => api.CreateClient().PostAsJsonAsync(
         "/api/auth/login", new { email = Email, password = ApiFactory.Password, code });
+
+    private static Task<HttpResponseMessage> DisableAsync(HttpClient client, string password, string? code) =>
+        PostAsync(client, "disable", new { password, code });
 
     private static Task<HttpResponseMessage> PostAsync(HttpClient client, string action, object body) =>
         client.PostAsJsonAsync($"/api/auth/two-factor/{action}", body);

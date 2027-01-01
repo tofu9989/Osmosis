@@ -11,6 +11,11 @@ public record LoginRequest(
 
 public record ConfirmPasswordRequest([Required, StringLength(128)] string Password);
 
+/// <param name="Code">From the authenticator app, or a recovery code. Needed only when two-factor is on.</param>
+public record DisableTwoFactorRequest(
+    [Required, StringLength(128)] string Password,
+    [StringLength(30)] string? Code = null);
+
 public record EnableTwoFactorRequest([Required, StringLength(30)] string Code);
 
 /// <param name="Uri">For the QR code that authenticator apps scan.</param>

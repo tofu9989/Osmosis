@@ -79,7 +79,7 @@ public static class TwoFactorEndpoints
     }
 
     private static async Task<Results<NoContent, ValidationProblem>> DisableAsync(
-        ConfirmPasswordRequest request,
+        DisableTwoFactorRequest request,
         ClaimsPrincipal principal,
         AppDbContext db,
         IPasswordHasher<User> hasher,
@@ -95,8 +95,21 @@ public static class TwoFactorEndpoints
 
         if (user.TotpEnabled)
         {
+            if (string.IsNullOrWhiteSpace(request.Code))
+            {
+                return Problems.Invalid(
+                    nameof(request.Code), "Enter the code from your authenticator app, or a recovery code.");
+            }
+            var code = await twoFactor.VerifyAsync(user, request.Code, ct);
+            if (code is CodeResult.Wrong or CodeResult.Locked)
+            {
+                return Problems.Invalid(nameof(request.Code), code is CodeResult.Locked
+                    ? "Too many wrong codes. Wait 15 minutes and try again."
+                    : "That code is not correct. Enter the newest code from the app.");
+            }
+
             await twoFactor.RemoveAsync(user, ct);
-            audit.Add(AuditActions.TwoFactorDisabled, user);
+            audit.Add(AuditActions.TwoFactorDisabled, user, code is CodeResult.Recovery ? "recovery code" : null);
             await db.SaveChangesAsync(ct);
         }
         return TypedResults.NoContent();

@@ -12,14 +12,14 @@ const enabled = computed(() => auth.user?.twoFactorEnabled ?? false)
 const qrCode = computed(() => setup.value ? `data:image/svg+xml,${encodeURIComponent(renderSVG(setup.value.uri))}` : '')
 
 const confirm = useSubmit(async () => {
-  const body = { password: password.value }
   if (enabled.value) {
-    await api('/api/auth/two-factor/disable', { method: 'POST', body })
+    await api('/api/auth/two-factor/disable', { method: 'POST', body: { password: password.value, code: code.value } })
     auth.user!.twoFactorEnabled = false
+    code.value = ''
     recoveryCodes.value = []
   }
   else {
-    setup.value = await api('/api/auth/two-factor/setup', { method: 'POST', body })
+    setup.value = await api('/api/auth/two-factor/setup', { method: 'POST', body: { password: password.value } })
   }
   password.value = ''
 })
@@ -68,7 +68,12 @@ const enable = useSubmit(async () => {
         <label for="two-factor-password" class="label">{{ $t('Current password') }}</label>
         <input id="two-factor-password" v-model="password" type="password" required maxlength="128" autocomplete="current-password" class="field">
       </div>
-      <p v-if="confirm.error" role="alert" class="alert">{{ $t(confirm.error.fields.password ?? confirm.error.message) }}</p>
+      <div v-if="enabled">
+        <label for="two-factor-code" class="label">{{ $t('Two-factor code') }}</label>
+        <input id="two-factor-code" v-model="code" required maxlength="30" autocomplete="one-time-code" aria-describedby="two-factor-code-hint" class="field">
+        <p id="two-factor-code-hint" class="mt-1 text-xs text-slate-500">{{ $t('Enter the code from your authenticator app, or a recovery code.') }}</p>
+      </div>
+      <p v-if="confirm.error" role="alert" class="alert">{{ $t(confirm.error.fields.password ?? confirm.error.fields.code ?? confirm.error.message) }}</p>
       <button type="submit" class="btn" :class="enabled ? 'btn-secondary' : 'btn-primary'" :disabled="confirm.saving">
         {{ $t(enabled ? 'Turn off' : 'Set up') }}
       </button>
