@@ -13,6 +13,17 @@ export default defineNuxtConfig({
     // Server-only; override with NUXT_API_BASE.
     apiBase: 'http://localhost:5214',
   },
+  $production: {
+    routeRules: {
+      '/**': {
+        headers: {
+          // Browsers ignore this over plain HTTP, so trying the production build on localhost still works.
+          'strict-transport-security': 'max-age=31536000',
+          'x-content-type-options': 'nosniff',
+        },
+      },
+    },
+  },
   app: {
     head: {
       titleTemplate: '%s · Osmosis',

@@ -150,7 +150,7 @@ Sign-ins, failed sign-ins and every change to profiles, two-factor settings, use
 | `TrustedProxies__0`, `__1`, ... | Networks (CIDR) whose `X-Forwarded-For` is trusted, when Nuxt is on another host |
 | `NUXT_API_BASE` | API URL as seen from the Nuxt server |
 
-Serve the site over HTTPS: the session cookie is `Secure` in production. A reverse proxy must keep the original `Host` header, or older browsers cannot sign in. If Nuxt and the API run on different hosts, set `TrustedProxies` so login rate limiting and the audit log see real client IPs.
+Serve the site over HTTPS: the session cookie is `Secure` in production, and browsers that have visited over HTTPS refuse plain HTTP on that domain for a year (HSTS). Production pages also send a Content Security Policy that blocks scripts, styles and images from other sites; to load one, add its address in `frontend/server/plugins/content-security-policy.ts`. A reverse proxy must keep the original `Host` header, or older browsers cannot sign in. If Nuxt and the API run on different hosts, set `TrustedProxies` so login rate limiting and the audit log see real client IPs.
 
 ## Database changes
 
