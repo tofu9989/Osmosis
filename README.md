@@ -106,7 +106,7 @@ Emails are queued in memory: a restart drops any pending message, and failed sen
 
 ## Audit log
 
-Sign-ins, failed sign-ins and every change to profiles, two-factor settings, users, roles, departments, tasks, approvals and inventory are recorded with who, when and from which IP address. Stock movements are kept in each product's stock history. Passwords are never recorded. Entries are kept indefinitely.
+Sign-ins, failed sign-ins and every change to profiles, two-factor settings, users, roles, departments, tasks, approvals and inventory are recorded with who, when and from which IP address. Stock movements are also kept in each product's stock history, with the name and email of whoever recorded them. Passwords are never recorded. Entries are kept indefinitely.
 
 ## API
 

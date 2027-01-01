@@ -24,6 +24,7 @@ export const auditActionLabels: Record<string, string> = {
   'product.created': 'Product created',
   'product.updated': 'Product updated',
   'product.deleted': 'Product deleted',
+  'stock.moved': 'Stock recorded',
   'task.created': 'Task created',
   'task.updated': 'Task updated',
   'task.deleted': 'Task deleted',

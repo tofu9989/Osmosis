@@ -110,6 +110,7 @@ public class AppDbContext : DbContext
             movement.HasIndex(m => new { m.ProductId, m.At });
             movement.Property(m => m.Note).HasMaxLength(500);
             movement.Property(m => m.UserName).HasMaxLength(100);
+            movement.Property(m => m.UserEmail).HasMaxLength(254);
             movement.HasOne<Product>().WithMany().HasForeignKey(m => m.ProductId).OnDelete(DeleteBehavior.Restrict);
         });
 

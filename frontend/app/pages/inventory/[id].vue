@@ -67,7 +67,7 @@ const move = useSubmit(async () => {
         <div class="min-w-0">
           <p class="break-words">{{ movement.note ?? $t(movement.change > 0 ? 'Receive' : 'Issue') }}</p>
           <p class="text-xs text-slate-500">
-            {{ movement.userName }} ·
+            {{ movement.userName }}<template v-if="movement.userEmail"> ({{ movement.userEmail }})</template> ·
             <NuxtTime :locale="$t('en-US')" :datetime="movement.at" date-style="medium" time-style="short" />
           </p>
         </div>

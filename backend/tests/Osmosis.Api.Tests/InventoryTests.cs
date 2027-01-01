@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Osmosis.Api.Auth;
+using Osmosis.Api.Data;
 using Osmosis.Api.Endpoints;
 
 namespace Osmosis.Api.Tests;
@@ -35,6 +36,22 @@ public sealed class InventoryTests : IAsyncLifetime
         Assert.Equal((3, true), (product!.Quantity, product.IsLow));
         Assert.Equal([(-7, 3, null), (10, 10, "Delivery")],
             (await HistoryAsync(id)).Select(m => (m.Change, m.BalanceAfter, m.Note)));
+    }
+
+    [Fact]
+    public async Task Movements_identify_who_made_them_whatever_name_they_use()
+    {
+        var id = await CreateAsync("PEN-1");
+        (await keeper.PutAsJsonAsync("/api/auth/me", new UpdateProfileRequest("Somebody Else"))).EnsureSuccessStatusCode();
+
+        await MoveAsync(id, 5);
+        await MoveAsync(id, -9);
+
+        var movement = Assert.Single(await HistoryAsync(id));
+        Assert.Equal(("Somebody Else", "keeper@test.local"), (movement.UserName, movement.UserEmail));
+        var audit = await admin.GetFromJsonAsync<PagedResponse<AuditEntry>>("/api/audit?action=stock.moved", ApiFactory.Json);
+        var entry = Assert.Single(audit!.Items);
+        Assert.Equal(("keeper@test.local", "PEN-1", "change: 5; balance: 5"), (entry.ActorEmail, entry.Target, entry.Details));
     }
 
     [Fact]

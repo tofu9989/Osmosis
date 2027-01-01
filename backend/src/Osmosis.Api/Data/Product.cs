@@ -25,4 +25,12 @@ public class StockMovement
     public string? Note { get; set; }
     public DateTime At { get; set; }
     public required string UserName { get; set; }
+
+    /// <summary>
+    /// Identifies who moved the stock, since people can change their own name. Not a foreign key, so it outlives the
+    /// account. Null, like the email, on movements recorded before this was stored.
+    /// </summary>
+    public Guid? UserId { get; set; }
+
+    public string? UserEmail { get; set; }
 }

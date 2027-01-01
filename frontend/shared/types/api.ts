@@ -94,6 +94,8 @@ export interface StockMovement {
   note: string | null
   at: string
   userName: string
+  /** Null on movements recorded before emails were stored. */
+  userEmail: string | null
 }
 
 export interface AuditEntry {

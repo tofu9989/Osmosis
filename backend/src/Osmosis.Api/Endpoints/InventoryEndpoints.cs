@@ -78,7 +78,7 @@ public static class InventoryEndpoints
             .ThenByDescending(m => m.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(m => new StockMovementResponse(m.Id, m.Change, m.BalanceAfter, m.Note, m.At, m.UserName))
+            .Select(m => new StockMovementResponse(m.Id, m.Change, m.BalanceAfter, m.Note, m.At, m.UserName, m.UserEmail))
             .ToListAsync(ct);
         return TypedResults.Ok(new PagedResponse<StockMovementResponse>(movements, total, page, pageSize));
     }
@@ -142,6 +142,7 @@ public static class InventoryEndpoints
         StockMovementRequest request,
         ClaimsPrincipal principal,
         AppDbContext db,
+        AuditLog audit,
         CompanyClock clock,
         CancellationToken ct)
     {
@@ -164,15 +165,19 @@ public static class InventoryEndpoints
                 : Problems.Conflict(request.Change < 0 ? "There is not enough stock." : "That is more stock than can be recorded.");
         }
 
+        var product = await db.Products.Where(p => p.Id == id).Select(p => new { p.Sku, p.Quantity }).SingleAsync(ct);
         db.StockMovements.Add(new StockMovement
         {
             ProductId = id,
             Change = request.Change,
-            BalanceAfter = await db.Products.Where(p => p.Id == id).Select(p => p.Quantity).SingleAsync(ct),
+            BalanceAfter = product.Quantity,
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
             At = clock.UtcNow,
             UserName = user.Name,
+            UserId = user.Id,
+            UserEmail = user.Email,
         });
+        audit.Add(AuditActions.StockMoved, id, product.Sku, $"change: {request.Change}; balance: {product.Quantity}");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return TypedResults.NoContent();

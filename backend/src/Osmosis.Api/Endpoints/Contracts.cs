@@ -159,7 +159,9 @@ public record StockMovementRequest(
     [Range(-InventoryEndpoints.MaxQuantity, InventoryEndpoints.MaxQuantity)] int Change,
     [StringLength(500)] string? Note = null);
 
-public record StockMovementResponse(Guid Id, int Change, int BalanceAfter, string? Note, DateTime At, string UserName);
+/// <param name="UserEmail">Null on movements recorded before emails were stored.</param>
+public record StockMovementResponse(
+    Guid Id, int Change, int BalanceAfter, string? Note, DateTime At, string UserName, string? UserEmail);
 
 public record PagedResponse<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 

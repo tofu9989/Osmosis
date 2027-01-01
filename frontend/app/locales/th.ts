@@ -207,6 +207,7 @@ export default {
   'Product created': 'เพิ่มสินค้า',
   'Product updated': 'แก้ไขสินค้า',
   'Product deleted': 'ลบสินค้า',
+  'Stock recorded': 'บันทึกสต็อก',
   'Enter a quantity above zero.': 'กรอกจำนวนที่มากกว่าศูนย์',
   'There is not enough stock.': 'สินค้าคงเหลือไม่พอ',
   'That is more stock than can be recorded.': 'จำนวนเกินกว่าที่ระบบบันทึกได้',

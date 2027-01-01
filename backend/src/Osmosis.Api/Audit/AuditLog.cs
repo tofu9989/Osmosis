@@ -32,6 +32,7 @@ public static class AuditActions
     public const string ProductCreated = "product.created";
     public const string ProductUpdated = "product.updated";
     public const string ProductDeleted = "product.deleted";
+    public const string StockMoved = "stock.moved";
     public const string DepartmentCreated = "department.created";
     public const string DepartmentUpdated = "department.updated";
     public const string DepartmentDeleted = "department.deleted";
