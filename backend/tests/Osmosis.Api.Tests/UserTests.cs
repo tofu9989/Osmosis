@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Osmosis.Api.Data;
 using Osmosis.Api.Endpoints;
 
@@ -163,6 +164,15 @@ public sealed class UserTests : IAsyncLifetime
         Assert.Equal(user.Id, stats.RecentUsers[0].Id);
         Assert.Equal(30, stats.Daily.Count);
         Assert.Equal((2, 1), (stats.Daily[^1].NewUsers, stats.Daily[^1].SignIns));
+    }
+
+    [Fact]
+    public async Task Dashboard_DoesNotRevealAccountSecurityDetails()
+    {
+        var stats = await admin.GetFromJsonAsync<JsonElement>("/api/dashboard");
+
+        var recent = Assert.Single(stats.GetProperty("recentUsers").EnumerateArray());
+        Assert.Equal(["createdAt", "email", "id", "name"], recent.EnumerateObject().Select(p => p.Name).Order());
     }
 
     private Task<HttpResponseMessage> UpdateAsync(Guid id, UpdateUserRequest request) =>

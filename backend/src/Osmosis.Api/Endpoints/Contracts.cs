@@ -170,7 +170,10 @@ public record DashboardResponse(
     int ActiveUsers,
     int AdminUsers,
     int NewUsersLast30Days,
-    IReadOnlyList<UserResponse> RecentUsers,
+    IReadOnlyList<RecentUserResponse> RecentUsers,
     IReadOnlyList<DailyActivity> Daily);
+
+/// <summary>Deliberately small: seeing the dashboard does not require permission to view users.</summary>
+public record RecentUserResponse(Guid Id, string Name, string Email, DateTime CreatedAt);
 
 public record DailyActivity(DateOnly Date, int NewUsers, int SignIns);

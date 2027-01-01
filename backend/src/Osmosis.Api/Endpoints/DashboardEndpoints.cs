@@ -19,7 +19,11 @@ public static class DashboardEndpoints
         var firstDay = clock.Today.AddDays(1 - Days);
         var since = clock.StartOfDayUtc(firstDay);
         var users = db.Users.AsNoTracking();
-        var recent = await users.OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id).Take(5).ToListAsync(ct);
+        var recent = await users
+            .OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
+            .Take(5)
+            .Select(u => new RecentUserResponse(u.Id, u.Name, u.Email, u.CreatedAt))
+            .ToListAsync(ct);
         var created = await CountByDayAsync(
             users.Where(u => u.CreatedAt >= since).Select(u => u.CreatedAt), clock, ct);
         var signIns = await CountByDayAsync(
@@ -30,7 +34,7 @@ public static class DashboardEndpoints
             await users.CountAsync(u => u.IsActive, ct),
             await users.CountAsync(u => u.RoleId == Role.AdminId, ct),
             created.Values.Sum(),
-            [.. recent.Select(UserResponse.From)],
+            recent,
             [
                 .. Enumerable.Range(0, Days).Select(firstDay.AddDays).Select(day =>
                     new DailyActivity(day, created.GetValueOrDefault(day), signIns.GetValueOrDefault(day))),

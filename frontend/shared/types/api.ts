@@ -140,7 +140,7 @@ export interface DashboardStats {
   activeUsers: number
   adminUsers: number
   newUsersLast30Days: number
-  recentUsers: User[]
+  recentUsers: Pick<User, 'id' | 'name' | 'email' | 'createdAt'>[]
   daily: { date: string, newUsers: number, signIns: number }[]
 }
 
