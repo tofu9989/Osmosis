@@ -22,6 +22,15 @@ frontend/  Nuxt app and server-side API proxy, Vitest tests
 
 Requires the .NET 10 SDK and Node.js 22.22.3+, 24.15+ or 26+.
 
+Before the first start, choose the administrator's password:
+
+```powershell
+cd backend
+dotnet user-secrets set "Seed:AdminPassword" "<password>" --project src/Osmosis.Api
+```
+
+Then start both parts:
+
 ```powershell
 # Terminal 1: API on http://localhost:5214
 cd backend
@@ -33,12 +42,7 @@ npm install
 npm run dev
 ```
 
-On first start the API creates `admin@osmosis.local` and prints a generated password **once** in its console.
-To choose the password yourself, run this in `backend` before the first start:
-
-```powershell
-dotnet user-secrets set "Seed:AdminPassword" "<password>" --project src/Osmosis.Api
-```
+On first start the API creates `admin@osmosis.local` with that password. Later changes to the setting do not affect the account.
 
 Lost the password? Delete `backend/src/Osmosis.Api/osmosis.db` (this erases all local data) and start again.
 

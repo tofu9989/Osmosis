@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,22 +18,14 @@ public static class DbInitializer
         }
 
         var config = services.GetRequiredService<IConfiguration>();
-        var logger = services.GetRequiredService<ILogger<AppDbContext>>();
         var email = User.NormalizeEmail(config["Seed:AdminEmail"] ?? "admin@osmosis.local");
         var password = config["Seed:AdminPassword"];
 
         if (string.IsNullOrEmpty(password))
         {
-            if (!services.GetRequiredService<IHostEnvironment>().IsDevelopment())
-            {
-                throw new InvalidOperationException(
-                    "Seed:AdminPassword must be configured to create the first administrator.");
-            }
-
-            password = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
-            logger.LogWarning(
-                "Created development administrator {Email} with password {Password} (shown only once)",
-                email, password);
+            throw new InvalidOperationException(
+                "Seed:AdminPassword must be configured to create the first administrator. "
+                + "For local development, set it with dotnet user-secrets as described in README.md.");
         }
 
         var admin = new User
