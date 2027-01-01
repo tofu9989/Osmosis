@@ -31,7 +31,8 @@ services:
       App__TimeZone: ${TIME_ZONE:-Asia/Bangkok}
       Email__Host: ${SMTP_HOST:-mailpit}
       Email__Port: ${SMTP_PORT:-1025}
-      Email__Security: ${SMTP_SECURITY:-None}
+      Email__Security: ${SMTP_SECURITY:-StartTls}
+      Email__PlaintextHost: ${SMTP_PLAINTEXT_HOST:-mailpit}
       Email__User: ${SMTP_USER:-}
       Email__Password: ${SMTP_PASSWORD:-}
       Email__From: ${SMTP_FROM:-Osmosis <no-reply@osmosis.local>}

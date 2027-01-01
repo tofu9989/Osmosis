@@ -26,7 +26,11 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddJwtAuth();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AuditLog>();
-builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.AddOptions<EmailOptions>()
+    .BindConfiguration("Email")
+    .Validate(email => email.IsSecure,
+        "Email:Security must be StartTls or SslOnConnect. To send without encryption, name the server in Email:PlaintextHost.")
+    .ValidateOnStart();
 builder.Services.AddSingleton<IEmailSender, EmailSender>();
 builder.Services.AddSingleton<BackgroundJobs>();
 builder.Services.AddHostedService(services => services.GetRequiredService<BackgroundJobs>());

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Options;
 using Osmosis.Api.Data;
 using Osmosis.Api.Endpoints;
 
@@ -15,6 +16,20 @@ public sealed class AccountEmailTests : IAsyncLifetime
     public async Task InitializeAsync() => admin = await api.AdminClientAsync();
 
     public async Task DisposeAsync() => await api.DisposeAsync();
+
+    [Theory]
+    [InlineData("None")]
+    [InlineData("Auto")]
+    [InlineData("StartTlsWhenAvailable")]
+    public void UnencryptedMail_IsRefusedAtStart_UnlessTheServerIsNamed(string security)
+    {
+        using var refused = api.WithWebHostBuilder(b => b.UseSetting("Email:Security", security));
+        Assert.Throws<OptionsValidationException>(() => refused.CreateClient());
+
+        using var named = api.WithWebHostBuilder(b =>
+            b.UseSetting("Email:Security", security).UseSetting("Email:PlaintextHost", "TEST"));
+        named.CreateClient();
+    }
 
     [Fact]
     public async Task InvitedUser_SetsAPasswordOnce_ThenSignsIn()

@@ -56,7 +56,7 @@ docker compose up -d --build
 
 The site is at http://localhost:3000. Only the web container is exposed; the API and database stay on the internal network. `docker compose down -v` also deletes the database.
 
-Compose also starts Mailpit at http://localhost:8025, which catches all outgoing email instead of sending it. Set `SMTP_HOST` and the other `SMTP_*` values in `.env` to use a real mail server.
+Compose also starts Mailpit at http://localhost:8025, which catches all outgoing email instead of sending it. Set `SMTP_HOST` and the other `SMTP_*` values in `.env` to use a real mail server, which must support TLS.
 
 ## Test
 
@@ -143,7 +143,8 @@ Sign-ins, failed sign-ins and every change to profiles, two-factor settings, use
 | `ConnectionStrings__Default` | Connection string for that database |
 | `App__PublicUrl` | Address people use to open the app; used in emailed links |
 | `App__TimeZone` | Time zone for today's date and audit times (default `Asia/Bangkok`) |
-| `Email__Host`, `Email__Port`, `Email__Security`, `Email__User`, `Email__Password`, `Email__From` | SMTP server for invitations and password resets; `Security` is `None`, `StartTls` or `SslOnConnect` |
+| `Email__Host`, `Email__Port`, `Email__Security`, `Email__User`, `Email__Password`, `Email__From` | SMTP server for invitations and password resets; `Security` is `StartTls` (default) or `SslOnConnect` |
+| `Email__PlaintextHost` | The one SMTP server that may be used without encryption, such as an internal relay; the API will not start with any other unencrypted server |
 | `Email__PickupDirectory` | Write `.eml` files here instead of sending; development uses `mail` |
 | `RateLimiting__LoginPermitsPerMinute` | Login and password-endpoint requests allowed per IP per minute (default 10) |
 | `TrustedProxies__0`, `__1`, ... | Networks (CIDR) whose `X-Forwarded-For` is trusted, when Nuxt is on another host |
