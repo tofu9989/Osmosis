@@ -5,6 +5,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: [] }>()
 
+const auth = useAuthStore()
 const departments = useDepartmentsStore()
 const name = ref(props.department?.name ?? '')
 const headId = ref(props.department?.headId ?? '')
@@ -29,7 +30,11 @@ onMounted(() => dialog.value?.showModal())
       </div>
       <div>
         <label for="department-head" class="label">{{ $t('Head') }}</label>
-        <PersonSelect id="department-head" v-model="headId" empty-label="No head" :current-name="department?.headName" />
+        <PersonSelect v-if="auth.can('approvals.manage')" id="department-head" v-model="headId" empty-label="No head" :current-name="department?.headName" />
+        <template v-else>
+          <input id="department-head" :value="department?.headName ?? $t('No head')" disabled aria-describedby="department-head-hint" class="field">
+          <p id="department-head-hint" class="mt-1 text-sm text-slate-500">{{ $t('Only people who can decide all requests can change the head.') }}</p>
+        </template>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" class="btn btn-secondary" @click="emit('close')">{{ $t('Cancel') }}</button>

@@ -92,6 +92,38 @@ public sealed class DepartmentTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Changing_a_head_requires_permission_to_decide_approvals()
+    {
+        var head = await ApiFactory.CreateUserAsync(admin, "head@test.local");
+        var other = await ApiFactory.CreateUserAsync(admin, "other@test.local");
+        var (manager, self) = await api.SignInWithAsync(
+            admin, "manager@test.local", Permissions.UsersManage, Permissions.DepartmentsManage);
+        var (approver, _) = await api.SignInWithAsync(
+            admin, "approver@test.local", Permissions.DepartmentsManage, Permissions.ApprovalsManage);
+        await CreateAsync("Sales", head.Id);
+        var url = $"/api/departments/{Assert.Single(await ListAsync(admin)).Id}";
+
+        HttpResponseMessage[] refused =
+        [
+            await manager.PostAsJsonAsync("/api/departments", new DepartmentRequest("IT", other.Id)),
+            await manager.PutAsJsonAsync(url, new DepartmentRequest("Sales", self.Id)),
+            await manager.PutAsJsonAsync(url, new DepartmentRequest("Sales")),
+        ];
+        Assert.All(refused, r => Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode));
+        Assert.Equal(head.Id, Assert.Single(await ListAsync(admin)).HeadId);
+
+        Assert.Equal(HttpStatusCode.Created,
+            (await manager.PostAsJsonAsync("/api/departments", new DepartmentRequest("IT"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await approver.PutAsJsonAsync(url, new DepartmentRequest("Sales", other.Id))).StatusCode);
+
+        var deactivate = new UpdateUserRequest(other.Email, other.Name, other.Role.Id, false);
+        (await admin.PutAsJsonAsync($"/api/users/{other.Id}", deactivate)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await manager.PutAsJsonAsync(url, new DepartmentRequest("Sales TH", other.Id))).StatusCode);
+    }
+
+    [Fact]
     public async Task Without_permission_departments_can_be_read_but_not_changed()
     {
         await CreateAsync("Sales");

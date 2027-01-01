@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Osmosis.Api.Audit;
@@ -35,8 +36,12 @@ public static class DepartmentEndpoints
             .ToListAsync(ct));
 
     private static async Task<Results<Created, ValidationProblem, ProblemHttpResult>> CreateAsync(
-        DepartmentRequest request, AppDbContext db, AuditLog audit, CancellationToken ct)
+        DepartmentRequest request, ClaimsPrincipal principal, AppDbContext db, AuditLog audit, CancellationToken ct)
     {
+        if (request.HeadId is not null && !CanChangeHead(principal))
+        {
+            return Problems.ExceedsOwnPermissions();
+        }
         var (head, unknown) = await FindHeadAsync(request.HeadId, db, ct);
         if (unknown)
         {
@@ -50,14 +55,19 @@ public static class DepartmentEndpoints
     }
 
     private static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> UpdateAsync(
-        Guid id, DepartmentRequest request, AppDbContext db, AuditLog audit, CancellationToken ct)
+        Guid id, DepartmentRequest request, ClaimsPrincipal principal, AppDbContext db, AuditLog audit, CancellationToken ct)
     {
         var department = await db.Departments.Include(d => d.Head).SingleOrDefaultAsync(d => d.Id == id, ct);
         if (department is null)
         {
             return TypedResults.NotFound();
         }
-        var (head, unknown) = await FindHeadAsync(request.HeadId, db, ct);
+        var headChanged = request.HeadId != department.HeadId;
+        if (headChanged && !CanChangeHead(principal))
+        {
+            return Problems.ExceedsOwnPermissions();
+        }
+        var (head, unknown) = headChanged ? await FindHeadAsync(request.HeadId, db, ct) : (department.Head, false);
         if (unknown)
         {
             return UnknownHead();
@@ -88,6 +98,9 @@ public static class DepartmentEndpoints
         await db.SaveChangesAsync(ct);
         return TypedResults.NoContent();
     }
+
+    /// <summary>Heads decide approvals without holding the permission, so choosing one hands that out.</summary>
+    private static bool CanChangeHead(ClaimsPrincipal principal) => principal.HoldsAll([Permissions.ApprovalsManage]);
 
     private static async Task<(User? Head, bool Unknown)> FindHeadAsync(Guid? id, AppDbContext db, CancellationToken ct)
     {

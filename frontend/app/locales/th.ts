@@ -226,6 +226,7 @@ export default {
   'Assign people to a department from the Users page': 'กำหนดแผนกให้แต่ละคนได้ที่หน้าผู้ใช้',
   'Head': 'หัวหน้า',
   'No head': 'ไม่มีหัวหน้า',
+  'Only people who can decide all requests can change the head.': 'เฉพาะผู้ที่อนุมัติคำขอทั้งหมดได้เท่านั้นที่เปลี่ยนหัวหน้าได้',
   'Members': 'สมาชิก',
   'Select a person': 'เลือกบุคคล',
   'Select an active user.': 'เลือกผู้ใช้ที่เปิดใช้งานอยู่',
